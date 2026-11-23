@@ -97,7 +97,10 @@ export const options = pgTable(
     costPerPersonMinor: money("cost_per_person_minor"),
     createdAt: createdAt(),
   },
-  (t) => [index("options_plan_id_idx").on(t.planId)],
+  (t) => [
+    index("options_plan_id_idx").on(t.planId),
+    check("options_cost_check", sql`${t.costPerPersonMinor} IS NULL OR ${t.costPerPersonMinor} >= 0`),
+  ],
 ).enableRLS();
 
 export const votes = pgTable(

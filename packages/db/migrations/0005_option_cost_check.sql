@@ -1,0 +1,1 @@
+ALTER TABLE "options" ADD CONSTRAINT "options_cost_check" CHECK ("options"."cost_per_person_minor" IS NULL OR "options"."cost_per_person_minor" >= 0);
