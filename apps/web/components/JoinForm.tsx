@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { joinPlanAction, type FormState } from "@/lib/actions";
+import { joinPlanAction } from "@/lib/actions/plans";
+import type { FormState } from "@/lib/actions/form";
 import { Field, FormMessage, SubmitButton, inputClass } from "./ui";
 
 export function JoinForm({ shareCode }: { shareCode: string }) {

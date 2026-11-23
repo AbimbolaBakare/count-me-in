@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveConstraintsAction, type FormState } from "@/lib/actions";
+import { saveConstraintsAction } from "@/lib/actions/answers";
+import type { FormState } from "@/lib/actions/form";
 import { formatDateParts } from "@/lib/format";
-import { Field, FormMessage, SubmitButton, inputClass } from "./ui";
+import { Field, FormMessage, MoneyInput, SubmitButton, inputClass } from "./ui";
 
 export interface ConstraintsDefaults {
   availableDates: string[];
@@ -19,7 +20,7 @@ export function ConstraintsForm({
   defaults,
 }: {
   linkToken: string;
-  currency: { code: string; symbol: string };
+  currency: string;
   dates: string[];
   defaults: ConstraintsDefaults;
 }) {
@@ -54,18 +55,8 @@ export function ConstraintsForm({
         ))}
       </fieldset>
 
-      <Field label="2. What can you spend?" hint={`Per person, in ${currency.code}. Only the organiser sees the range.`} errors={e.budgetMinor}>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted">{currency.symbol}</span>
-          <input
-            name="budget"
-            inputMode="decimal"
-            placeholder="15,000"
-            defaultValue={defaults.budget}
-            className={inputClass}
-            style={{ paddingLeft: `calc(24px + ${currency.symbol.length}ch)` }}
-          />
-        </div>
+      <Field label="2. What can you spend?" hint={`Per person, in ${currency}. Only the organiser sees the range.`} errors={e.budgetMinor}>
+        <MoneyInput name="budget" currency={currency} placeholder="15,000" defaultValue={defaults.budget} />
       </Field>
 
       <Field label="3. Any no-gos?" hint="Separate with commas. e.g. clubs, seafood, anywhere too far" errors={e.noGos}>

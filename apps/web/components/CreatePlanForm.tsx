@@ -2,7 +2,8 @@
 
 import { useActionState, useSyncExternalStore } from "react";
 import { PLAN_TYPES } from "@countmein/core";
-import { createPlanAction, type FormState } from "@/lib/actions";
+import { createPlanAction } from "@/lib/actions/plans";
+import type { FormState } from "@/lib/actions/form";
 import { guessCurrency, type CurrencyOption } from "@/lib/currency";
 import { PLAN_TYPE_LABEL } from "@/lib/format";
 import { Field, FormMessage, SubmitButton, inputClass } from "./ui";

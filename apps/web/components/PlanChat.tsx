@@ -3,17 +3,19 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import type { PlanUIMessage, Provider } from "@countmein/agent";
-import { formatMoney, type ConstraintsInput } from "@countmein/core";
-import { saveDraftAnswersAction } from "@/lib/actions";
+import { formatMoney, formatOptionCost, type ConstraintsInput, type OptionInput } from "@countmein/core";
+import { saveDraftAnswersAction } from "@/lib/actions/answers";
+import type { ActionResult } from "@/lib/actions/form";
+import { addDraftOptionAction } from "@/lib/actions/options";
 import { MAX_TEXT_CHARS, MODEL_SWITCH_ENABLED, RATE_LIMITED_MESSAGE, recentMessages } from "@/lib/chat";
 import { formatDate } from "@/lib/format";
-import { FormMessage } from "./ui";
+import { FormMessage, useAction } from "./ui";
 
 const SUGGESTIONS = {
-  organiser: ["Which day works best?", "Who hasn't answered?", "Will everyone's budget stretch to this?"],
-  friend: ["Which day works best?", "I'm free every Saturday, no clubs"],
+  organiser: ["Which day works best?", "Who hasn't answered?", "Suggest a few options for the vote"],
+  friend: ["Which day works best?", "I'm free every Saturday, no clubs", "What's winning the vote?"],
 };
 
 const TOOL_LABEL: Record<string, string> = {
@@ -21,10 +23,11 @@ const TOOL_LABEL: Record<string, string> = {
   find_common_dates: "Checked everyone's dates",
   check_budget_fit: "Checked budgets",
   propose_my_answers: "Drafted your answers",
+  get_options: "Checked the vote",
+  propose_option: "Drafted an option",
 };
 
 const PROVIDER_LABEL: Record<Provider, string> = { anthropic: "Claude", google: "Gemini" };
-
 
 export function PlanChat({ planId, isOrganiser, currency }: { planId: string; isOrganiser: boolean; currency: string }) {
   const [input, setInput] = useState("");
@@ -113,6 +116,11 @@ export function PlanChat({ planId, isOrganiser, currency }: { planId: string; is
                     <DraftCard key={key} planId={planId} currency={currency} draft={part.output.draft} />
                   ) : null;
                 }
+                if (part.type === "tool-propose_option" && part.state === "output-available") {
+                  return part.output.ok ? (
+                    <OptionDraftCard key={key} planId={planId} currency={currency} draft={part.output.draft} />
+                  ) : null;
+                }
                 if (part.type.startsWith("tool-")) {
                   const name = part.type.slice(5);
                   return (
@@ -172,52 +180,75 @@ export function PlanChat({ planId, isOrganiser, currency }: { planId: string; is
 }
 
 function DraftCard({ planId, currency, draft }: { planId: string; currency: string; draft: ConstraintsInput }) {
+  return (
+    <ConfirmCard title="Your answers (not saved yet)" action={() => saveDraftAnswersAction(planId, draft)} label="Save these answers" pendingLabel="Saving…" doneLabel="Saved">
+      <dl className="mt-2 space-y-1">
+        <Row label="Free">{draft.availableDates.length ? draft.availableDates.map(formatDate).join(", ") : "No dates"}</Row>
+        <Row label="Budget">{draft.budgetMinor === null ? "Not given" : formatMoney(draft.budgetMinor, currency)}</Row>
+        {draft.noGos.length > 0 && <Row label="No-gos">{draft.noGos.join(", ")}</Row>}
+      </dl>
+    </ConfirmCard>
+  );
+}
+
+function OptionDraftCard({ planId, currency, draft }: { planId: string; currency: string; draft: OptionInput }) {
+  return (
+    <ConfirmCard title="New option (not added yet)" action={() => addDraftOptionAction(planId, draft)} label="Add to the vote" pendingLabel="Adding…" doneLabel="Added">
+      <p className="mt-2 text-base font-semibold">{draft.title}</p>
+      <dl className="mt-1 space-y-1">
+        {draft.date && <Row label="Date">{formatDate(draft.date)}</Row>}
+        {draft.venue && <Row label="Where">{draft.venue}</Row>}
+        {draft.costPerPersonMinor !== null && <Row label="Cost">{formatOptionCost(draft.costPerPersonMinor, currency)}</Row>}
+        {draft.description && <Row label="Details">{draft.description}</Row>}
+      </dl>
+    </ConfirmCard>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="inline text-muted">{label}: </dt>
+      <dd className="inline">{children}</dd>
+    </div>
+  );
+}
+
+function ConfirmCard({
+  title,
+  action,
+  label,
+  pendingLabel,
+  doneLabel,
+  children,
+}: {
+  title: string;
+  action: () => Promise<ActionResult>;
+  label: string;
+  pendingLabel: string;
+  doneLabel: string;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const { pending, result, error, run } = useAction(() => router.refresh());
 
   return (
     <div className="rounded-xl border border-line bg-paper p-4 text-sm">
-      <p className="font-semibold">Your answers (not saved yet)</p>
-      <dl className="mt-2 space-y-1">
-        <div>
-          <dt className="inline text-muted">Free: </dt>
-          <dd className="inline">
-            {draft.availableDates.length ? draft.availableDates.map(formatDate).join(", ") : "No dates"}
-          </dd>
-        </div>
-        <div>
-          <dt className="inline text-muted">Budget: </dt>
-          <dd className="inline">
-            {draft.budgetMinor === null ? "Not given" : formatMoney(draft.budgetMinor, currency)}
-          </dd>
-        </div>
-        {draft.noGos.length > 0 && (
-          <div>
-            <dt className="inline text-muted">No-gos: </dt>
-            <dd className="inline">{draft.noGos.join(", ")}</dd>
-          </div>
-        )}
-      </dl>
+      <p className="font-semibold">{title}</p>
+      {children}
       {result?.ok ? (
-        <p className="mt-3 font-semibold text-ok">Saved</p>
+        <p className="mt-3 font-semibold text-ok">{doneLabel}</p>
       ) : (
         <button
           type="button"
           disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const r = await saveDraftAnswersAction(planId, draft);
-              setResult(r);
-              if (r.ok) router.refresh();
-            })
-          }
+          onClick={() => run(action)}
           className="mt-3 h-11 w-full rounded-xl bg-ok text-base font-semibold text-white disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Save these answers"}
+          {pending ? pendingLabel : label}
         </button>
       )}
-      {result && !result.ok && <p className="mt-2 text-brand">{result.message}</p>}
+      {error && <p className="mt-2 text-brand">{error}</p>}
     </div>
   );
 }

@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { findCommonDates, formatMoney, openWindow, PLAN_PASSED_MESSAGE, summarizeConstraints, todayIn } from "@countmein/core";
+import { enumerateDates, findCommonDates, openWindow, summarizeConstraints, tallyVotes, todayIn } from "@countmein/core";
 import { getDb, getPlanView } from "@countmein/db";
-import { CopyLink } from "@/components/CopyLink";
 import { PlanChat } from "@/components/PlanChat";
-import { appUrl, formatDate, PLAN_TYPE_LABEL } from "@/lib/format";
+import { BudgetSummary, NoGos } from "@/components/plan/AnswerSummary";
+import { BestDates } from "@/components/plan/BestDates";
+import { InviteCard } from "@/components/plan/InviteCard";
+import { Options } from "@/components/plan/Options";
+import { WhoIsIn } from "@/components/plan/WhoIsIn";
+import { formatDate, PLAN_TYPE_LABEL } from "@/lib/format";
 import { currentParticipant } from "@/lib/session";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -28,14 +32,12 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const token = me?.token;
   const isOrganiser = me?.participant.isOrganiser ?? false;
 
-  const open = openWindow(plan, todayIn(plan.timeZone));
+  const today = todayIn(plan.timeZone);
+  const open = openWindow(plan, today);
   const best = open ? findCommonDates(answers, { window: open, limit: 5 }) : [];
   const summary = summarizeConstraints(answers);
-  const nameOf = new Map(participants.map((p) => [p.id, p.displayName]));
-  const inviteUrl = appUrl(`/join/${plan.shareCode}`);
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(
-    `${plan.title}: when are you free? Tap to say ${inviteUrl}`,
-  )}`;
+  const names = new Map(participants.map((p) => [p.id, p.displayName]));
+  const nameOf = (id: string) => names.get(id) ?? "Someone";
 
   return (
     <section className="space-y-8">
@@ -61,93 +63,28 @@ export default async function PlanPage({ params, searchParams }: Props) {
         </Link>
       )}
 
-      <div className="rounded-2xl border border-line bg-card p-4">
-        <h2 className="text-base font-bold">Invite friends</h2>
-        <p className="mt-0.5 text-sm text-muted">Drop this in the group chat.</p>
-        <a
-          href={whatsapp}
-          className="mt-3 flex h-12 items-center justify-center rounded-xl bg-ok text-base font-semibold text-white"
-        >
-          Share on WhatsApp
-        </a>
-        <div className="mt-3">
-          <CopyLink url={inviteUrl} />
-        </div>
-      </div>
+      <InviteCard title={plan.title} shareCode={plan.shareCode} />
 
       {myId && <PlanChat planId={plan.id} isOrganiser={isOrganiser} currency={plan.currency} />}
 
-      <div>
-        <h2 className="text-xl font-bold">Best dates so far</h2>
-        {best.length === 0 ? (
-          <p className="mt-2 text-base text-muted">
-            {open ? "No dates yet. They'll show up as people answer." : PLAN_PASSED_MESSAGE}
-          </p>
-        ) : (
-          <ol className="mt-3 space-y-2">
-            {best.map((d) => (
-              <li key={d.date} className="rounded-xl border border-line bg-card p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-lg font-bold">{formatDate(d.date)}</span>
-                  <span className={`text-sm font-semibold ${d.everyone ? "text-ok" : "text-muted"}`}>
-                    {d.everyone ? "Everyone" : `${d.count} of ${summary.responded}`}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-muted">
-                  {d.available.map((id) => nameOf.get(id) ?? "Someone").join(", ")}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+      <Options
+        plan={plan}
+        today={today}
+        tallies={tallyVotes(view.options, view.votes)}
+        answers={answers}
+        myId={myId}
+        isOrganiser={isOrganiser}
+        dates={open ? enumerateDates(open) : []}
+        nameOf={nameOf}
+      />
 
-      <div>
-        <h2 className="text-xl font-bold">
-          Who&apos;s in <span className="text-muted">({participants.length})</span>
-        </h2>
-        <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-card">
-          {participants.map((p) => (
-            <li key={p.id} className="flex items-center justify-between px-4 py-3 text-base">
-              <span>
-                {p.displayName}
-                {p.isOrganiser && <span className="ml-2 text-xs text-muted">organiser</span>}
-                {p.id === myId && <span className="ml-2 text-xs text-brand">you</span>}
-              </span>
-              <span className={`text-sm ${p.responded ? "text-ok" : "text-muted"}`}>
-                {p.responded ? "Answered" : "Waiting"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <BestDates best={best} windowOpen={open !== null} responded={summary.responded} nameOf={nameOf} />
 
-      {isOrganiser && summary.budget && (
-        <div>
-          <h2 className="text-xl font-bold">Budget</h2>
-          <p className="mt-2 text-base">
-            Lowest {formatMoney(summary.budget.lowestMinor, plan.currency)} · middle{" "}
-            {formatMoney(summary.budget.medianMinor, plan.currency)} per person
-          </p>
-          {summary.budget.withoutBudget > 0 && (
-            <p className="mt-1 text-sm text-muted">{summary.budget.withoutBudget} didn&apos;t give a budget.</p>
-          )}
-        </div>
-      )}
+      <WhoIsIn participants={participants} myId={myId} />
 
-      {summary.noGos.length > 0 && (
-        <div>
-          <h2 className="text-xl font-bold">No-gos</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {summary.noGos.map((n) => (
-              <li key={n.text} className="rounded-full bg-brand-soft px-3 py-1 text-sm">
-                {n.text}
-                {n.count > 1 && <span className="ml-1 text-muted">×{n.count}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {isOrganiser && summary.budget && <BudgetSummary budget={summary.budget} currency={plan.currency} />}
+
+      {summary.noGos.length > 0 && <NoGos noGos={summary.noGos} />}
 
       {myId && token && (
         <Link href={`/me/${token}`} className="block text-center text-base font-semibold underline underline-offset-4">

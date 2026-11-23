@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   answerState,
-  currencySymbol,
   enumerateDates,
   formatAmount,
   PLAN_LOCKED_MESSAGE,
@@ -13,7 +12,9 @@ import {
 import { getDb, getParticipantByToken } from "@countmein/db";
 import { ConstraintsForm } from "@/components/ConstraintsForm";
 import { CopyLink } from "@/components/CopyLink";
+import { RememberMe } from "@/components/RememberMe";
 import { appUrl } from "@/lib/format";
+import { currentParticipant, getRememberedToken } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Your answers",
@@ -33,6 +34,8 @@ export default async function MyAnswersPage({ params, searchParams }: Props) {
   if (!found) notFound();
   const { participant, plan, answers } = found;
   const state = answerState(plan, todayIn(plan.timeZone));
+  const rememberedToken = await getRememberedToken(plan.id);
+  const remembered = rememberedToken && rememberedToken !== linkToken ? await currentParticipant(plan.id) : undefined;
 
   return (
     <section>
@@ -40,6 +43,10 @@ export default async function MyAnswersPage({ params, searchParams }: Props) {
         ← {plan.title}
       </Link>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight">Hi {participant.displayName}</h1>
+
+      {rememberedToken !== linkToken && (
+        <RememberMe linkToken={linkToken} name={participant.displayName} current={remembered?.participant.displayName} />
+      )}
 
       {isNew && participant.isOrganiser && (
         <div className="mt-4 rounded-xl bg-ok-soft p-4 text-sm">
@@ -59,7 +66,7 @@ export default async function MyAnswersPage({ params, searchParams }: Props) {
         {state.kind === "open" ? (
           <ConstraintsForm
             linkToken={linkToken}
-            currency={{ code: plan.currency, symbol: currencySymbol(plan.currency) }}
+            currency={plan.currency}
             dates={enumerateDates(state.window)}
             defaults={{
               availableDates: answers?.availableDates ?? [],
