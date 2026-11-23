@@ -181,6 +181,8 @@ describe("buildPlanContext", () => {
     plan: ctx.plan,
     participants: ctx.participants,
     answers: ctx.answers.map((a) => ({ ...a, notes: a.participantId === "p2" ? "Vegetarian" : "" })),
+    options: [],
+    votes: [],
   };
 
   it("hides other people's budgets from a friend and fills in their own answers", () => {
@@ -193,5 +195,52 @@ describe("buildPlanContext", () => {
   it("keeps budgets for the organiser and rejects strangers", () => {
     expect(buildPlanContext(view, "p1")!.answers.map((a) => a.budgetMinor)).toEqual([5_000_000, 2_000_000, null]);
     expect(buildPlanContext(view, "nobody")).toBeNull();
+  });
+});
+
+describe("options", () => {
+  const option = (id: string, title: string) => ({
+    id, title, description: "", date: "2026-12-12", venue: null, costPerPersonMinor: 2_500_000,
+  });
+
+  function withOptions(viewer: "organiser" | "friend" = "organiser") {
+    const ctx = birthdayContext(viewer);
+    const view = {
+      plan: ctx.plan,
+      participants: ctx.participants,
+      answers: ctx.answers.map((a) => ({ ...a, notes: "" })),
+      options: [option("o1", "Rooftop dinner"), option("o2", "Beach day")],
+      votes: [
+        { optionId: "o2", participantId: "p1" },
+        { optionId: "o2", participantId: "p2" },
+        { optionId: "o1", participantId: "p2" },
+      ],
+    };
+    return buildPlanContext(view, viewer === "organiser" ? "p1" : "p2", new Date("2026-11-20T12:00:00Z"))!;
+  }
+
+  it("get_options ranks by votes with names and who hasn't voted", async () => {
+    const out = await run<{ options: Record<string, unknown>[]; notVotedYet: string[] }>(
+      createPlanTools(withOptions("friend")).get_options,
+      {},
+    );
+    expect(out.options.map((o) => [o.title, o.votes, o.leading])).toEqual([
+      ["Beach day", 2, true],
+      ["Rooftop dinner", 1, false],
+    ]);
+    expect(out.options[0]).toMatchObject({ voters: ["Tobi", "Ada"], cost: "₦25,000 each" });
+    expect(out.notVotedYet).toEqual(["Kemi", "Dami"]);
+  });
+
+  it("propose_option is organiser-only and drafts in minor units without saving", async () => {
+    expect(activePlanTools(withOptions("friend"))).not.toContain("propose_option");
+    expect(await run(createPlanTools(withOptions("friend")).propose_option, { title: "x" })).toMatchObject({ ok: false });
+
+    const tools = createPlanTools(withOptions());
+    expect(await run(tools.propose_option, { title: "Karaoke", date: "2026-12-19", costPerPerson: 15_000 })).toEqual({
+      ok: true,
+      draft: { title: "Karaoke", description: "", date: "2026-12-19", venue: null, costPerPersonMinor: 1_500_000 },
+    });
+    expect(await run(tools.propose_option, { title: "Karaoke", date: "2026-12-25" })).toMatchObject({ ok: false });
   });
 });

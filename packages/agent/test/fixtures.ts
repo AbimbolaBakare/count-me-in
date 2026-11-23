@@ -26,6 +26,7 @@ export function birthdayContext(viewer: "organiser" | "friend" = "organiser"): P
       { participantId: "p2", availableDates: ["2026-12-12", "2026-12-19"], budgetMinor: 2_000_000, noGos: ["clubs"] },
       { participantId: "p3", availableDates: ["2026-12-05", "2026-12-12"], budgetMinor: null, noGos: [] },
     ],
+    options: [],
     viewer: {
       participantId: me.id,
       displayName: me.displayName,

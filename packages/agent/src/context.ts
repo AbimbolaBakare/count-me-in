@@ -1,12 +1,16 @@
 import {
+  tallyVotes,
   todayIn,
   visibleAnswers,
   type ConstraintsInput,
   type CurrencyCode,
   type IsoDate,
+  type OptionTally,
   type ParticipantConstraints,
+  type PlanOption,
   type PlanStatus,
   type PlanType,
+  type Vote,
 } from "@countmein/core";
 
 export interface PlanContext {
@@ -23,6 +27,7 @@ export interface PlanContext {
   };
   participants: { id: string; displayName: string; isOrganiser: boolean; responded: boolean }[];
   answers: ParticipantConstraints[];
+  options: OptionTally[];
   viewer: { participantId: string; displayName: string; isOrganiser: boolean; answers: ConstraintsInput | null };
   today: IsoDate;
 }
@@ -31,6 +36,8 @@ export interface PlanView {
   plan: PlanContext["plan"];
   participants: PlanContext["participants"];
   answers: (ParticipantConstraints & { notes: string })[];
+  options: PlanOption[];
+  votes: Vote[];
 }
 
 export function buildPlanContext(view: PlanView, viewerId: string, now: Date = new Date()): PlanContext | null {
@@ -49,6 +56,7 @@ export function buildPlanContext(view: PlanView, viewerId: string, now: Date = n
     plan: view.plan,
     participants: view.participants,
     answers: visibleAnswers(view.answers, viewer),
+    options: tallyVotes(view.options, view.votes),
     viewer,
     today: todayIn(view.plan.timeZone, now),
   };

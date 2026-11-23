@@ -2,10 +2,13 @@ import { tool } from "ai";
 import { z } from "zod";
 import {
   checkBudgetFit,
+  checkOption,
+  formatOptionCost,
   findCommonDates,
   formatMoney,
   majorToMinor,
   mergeAnswers,
+  nonVoters,
   openWindow,
   type MinorUnits,
 } from "@countmein/core";
@@ -99,6 +102,46 @@ export function createPlanTools(ctx: PlanContext) {
     },
   });
 
+  const get_options = tool({
+    description:
+      "List the options the group is voting on, most votes first, with who voted for each and who hasn't voted yet. " +
+      "People can vote for every option they'd be happy with.",
+    inputSchema: z.object({}),
+    execute: async () => ({
+      options: ctx.options.map(({ option, voterIds, leading }) => ({
+        title: option.title,
+        details: option.description || null,
+        date: option.date,
+        venue: option.venue,
+        cost: formatOptionCost(option.costPerPersonMinor, currency),
+        votes: voterIds.length,
+        voters: names(voterIds),
+        leading,
+      })),
+      notVotedYet: names(nonVoters(ctx.options, ctx.participants.map((p) => p.id))),
+    }),
+  });
+
+  const propose_option = tool({
+    description:
+      "Draft an option for the group to vote on, for the organiser to confirm. Organiser only. This does NOT add it: " +
+      "the organiser taps Add on the draft. Use find_common_dates first if you pick a date, and check_budget_fit if there's a cost.",
+    inputSchema: z.object({
+      title: z.string().describe("Short name, e.g. \"Dinner at a rooftop place\""),
+      description: z.string().optional().describe("One line of detail"),
+      date: z.string().nullable().optional().describe("YYYY-MM-DD inside the plan window, or null if undecided"),
+      venue: z.string().nullable().optional().describe("Place or area, if known"),
+      costPerPerson: z.number().nonnegative().nullable().optional().describe(`Estimated cost per person in ${currency}`),
+    }),
+    execute: async ({ costPerPerson, ...rest }) => {
+      const costPerPersonMinor = costPerPerson == null ? null : toMinor(costPerPerson);
+      if (costPerPerson != null && costPerPersonMinor == null) return badAmount(costPerPerson);
+      const checked = checkOption({ ...rest, costPerPersonMinor }, ctx.plan, ctx.viewer, ctx.today, ctx.options.length);
+      if (!checked.ok) return { ok: false as const, error: checked.message };
+      return { ok: true as const, draft: checked.option };
+    },
+  });
+
   const check_budget_fit = tool({
     description:
       "Check a per-person cost against everyone's private budget. Organiser only. " +
@@ -129,13 +172,13 @@ export function createPlanTools(ctx: PlanContext) {
     },
   });
 
-  return { get_plan_status, find_common_dates, propose_my_answers, check_budget_fit };
+  return { get_plan_status, find_common_dates, propose_my_answers, get_options, propose_option, check_budget_fit };
 }
 
 export type PlanTools = ReturnType<typeof createPlanTools>;
 export type PlanToolName = keyof PlanTools;
 
 export function activePlanTools(ctx: PlanContext): PlanToolName[] {
-  const all: PlanToolName[] = ["get_plan_status", "find_common_dates", "propose_my_answers"];
-  return ctx.viewer.isOrganiser ? [...all, "check_budget_fit"] : all;
+  const all: PlanToolName[] = ["get_plan_status", "find_common_dates", "propose_my_answers", "get_options"];
+  return ctx.viewer.isOrganiser ? [...all, "propose_option", "check_budget_fit"] : all;
 }
