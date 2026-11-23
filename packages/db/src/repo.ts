@@ -64,6 +64,14 @@ export async function getParticipantInPlan(db: Db, planId: string, linkToken: st
   });
 }
 
+export async function getParticipantNames(db: Db, planId: string) {
+  return db
+    .select({ displayName: participants.displayName, isOrganiser: participants.isOrganiser })
+    .from(participants)
+    .where(eq(participants.planId, planId))
+    .orderBy(asc(participants.createdAt));
+}
+
 export async function joinPlan(db: Db, planId: string, displayName: string) {
   const [participant] = await db
     .insert(participants)
