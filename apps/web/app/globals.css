@@ -1,5 +1,109 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #fbf5e9;
+  --surface: #f2eadb;
+  --panel: #ffffff;
+  --line: #e6dcc8;
+  --text: #1a1916;
+  --muted: #5e584d;
+  --faint: #6e685c;
+  --soft: #3f3a32;
+  --card: #ffffff;
+  --on-card: #1a1916;
+  --on-card-muted: #5e584d;
+  --night: #1a1916;
+  --on-night: #f3f0ea;
+  --on-night-muted: #ada79b;
+  --on-night-faint: #8a8478;
+  --on-avatar: #ffffff;
+  --on-card-ok: #1f7a4d;
+  --on-card-danger: #b3261e;
+  --whatsapp: #25d366;
+  --on-whatsapp: #0b2e17;
+  --accent: #ffb627;
+  --accent-soft: #ffeccc;
+  --on-accent: #1c1405;
+  --link: #8a5a00;
+  --focus: #8a5a00;
+  --ok: #1f7a4d;
+  --ok-soft: #e1f2e8;
+  --danger: #b3261e;
+  --danger-soft: #fbe4e1;
+  --tolu: #b23a5a;
+  --kemi: #2e7d5b;
+  --dami: #5b4bc4;
+  --seun: #8a6a10;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #11100e;
+  --surface: #1c1b18;
+  --panel: #1c1b18;
+  --line: #2b2924;
+  --text: #f3f0ea;
+  --muted: #ada79b;
+  --faint: #8a8478;
+  --soft: #cfc9bd;
+  --card: #f3f0ea;
+  --on-card: #1a1916;
+  --on-card-muted: #5e584d;
+  --night: #24221e;
+  --on-avatar: #1a1916;
+  --accent-soft: #3a2c10;
+  --link: #ffb627;
+  --focus: #ffb627;
+  --ok: #7fd3a6;
+  --ok-soft: #15291e;
+  --danger: #f2b8b5;
+  --danger-soft: #3a1714;
+  --tolu: #f2a3b3;
+  --kemi: #9fd4bc;
+  --dami: #b9aef0;
+  --seun: #f5d38a;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-soft: var(--soft);
+  --color-card: var(--card);
+  --color-on-card: var(--on-card);
+  --color-on-card-muted: var(--on-card-muted);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+  --color-on-night-muted: var(--on-night-muted);
+  --color-on-night-faint: var(--on-night-faint);
+  --color-on-avatar: var(--on-avatar);
+  --color-on-card-ok: var(--on-card-ok);
+  --color-on-card-danger: var(--on-card-danger);
+  --color-whatsapp: var(--whatsapp);
+  --color-on-whatsapp: var(--on-whatsapp);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-tolu: var(--tolu);
+  --color-kemi: var(--kemi);
+  --color-dami: var(--dami);
+  --color-seun: var(--seun);
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme {
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -8,38 +112,31 @@
   --text-base: 16px;
   --text-base--line-height: 24px;
   --text-lg: 18px;
-  --text-lg--line-height: 26px;
+  --text-lg--line-height: 28px;
   --text-xl: 20px;
   --text-xl--line-height: 28px;
   --text-2xl: 24px;
-  --text-2xl--line-height: 32px;
+  --text-2xl--line-height: 30px;
   --text-3xl: 30px;
-  --text-3xl--line-height: 36px;
+  --text-3xl--line-height: 34px;
   --text-4xl: 36px;
   --text-4xl--line-height: 40px;
-
-  --color-ink: #16130f;
-  --color-muted: #6b645b;
-  --color-paper: #fbf8f3;
-  --color-card: #ffffff;
-  --color-line: #e8e1d6;
-  --color-brand: #e2552b;
-  --color-brand-ink: #ffffff;
-  --color-brand-soft: #fde9e1;
-  --color-ok: #1f7a4d;
-  --color-ok-soft: #e3f3ea;
-
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 50px;
+  --text-6xl: 60px;
+  --text-6xl--line-height: 60px;
 }
 
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* 16px inputs stop iOS Safari zooming on focus. */
@@ -47,4 +144,134 @@ input,
 select,
 textarea {
   font-size: 16px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hl {
+  background: var(--accent);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.dark .hl {
+  background: none;
+  color: var(--accent);
+  padding: 0;
+}
+
+.lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lift:hover {
+  transform: translateY(-2px);
+}
+
+.ticket {
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease;
+}
+
+.ticket:hover {
+  transform: rotate(0deg) translateY(-6px);
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 20%;
+  }
+}
+
+.chat-loop > * {
+  animation-duration: 9s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes chat-1 {
+  0%, 6.7% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  10.5%, 88.9% { opacity: 1; transform: none; }
+  93%, 100% { opacity: 0; transform: none; }
+}
+@keyframes chat-2 {
+  0%, 13.3% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  17.1%, 88.9% { opacity: 1; transform: none; }
+  93%, 100% { opacity: 0; transform: none; }
+}
+@keyframes chat-3 {
+  0%, 20% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  23.8%, 88.9% { opacity: 1; transform: none; }
+  93%, 100% { opacity: 0; transform: none; }
+}
+@keyframes chat-4 {
+  0%, 26.7% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  30.5%, 88.9% { opacity: 1; transform: none; }
+  93%, 100% { opacity: 0; transform: none; }
+}
+@keyframes chat-typing {
+  0%, 32.2% { opacity: 0; max-height: 0; }
+  34%, 38% { opacity: 1; max-height: 40px; }
+  40%, 100% { opacity: 0; max-height: 0; }
+}
+@keyframes chat-5 {
+  0%, 42.2% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  46%, 88.9% { opacity: 1; transform: none; }
+  93%, 100% { opacity: 0; transform: none; }
+}
+@keyframes chat-card {
+  0%, 50% { opacity: 0; transform: translateY(24px) rotate(4deg); }
+  55%, 88.9% { opacity: 1; transform: rotate(-3deg); }
+  93%, 100% { opacity: 0; transform: rotate(-3deg); }
+}
+@keyframes typing-dot {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.chat-1 { animation-name: chat-1; }
+.chat-2 { animation-name: chat-2; }
+.chat-3 { animation-name: chat-3; }
+.chat-4 { animation-name: chat-4; }
+.chat-5 { animation-name: chat-5; }
+.chat-card { animation-name: chat-card; }
+.chat-typing {
+  animation-name: chat-typing;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+.typing-dot {
+  animation: typing-dot 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
