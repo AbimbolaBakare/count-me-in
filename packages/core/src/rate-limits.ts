@@ -4,6 +4,9 @@ export const RATE_LIMITS = {
   chatPerIp: { limit: 100, windowSeconds: 60 * 60 },
   chatEverywhere: { limit: 5_000, windowSeconds: 24 * 60 * 60 },
   savePerParticipant: { limit: 60, windowSeconds: 60 * 60 },
+  optionPerParticipant: { limit: 30, windowSeconds: 60 * 60 },
+  votePerParticipant: { limit: 120, windowSeconds: 60 * 60 },
+  rememberPerIp: { limit: 60, windowSeconds: 60 * 60 },
   joinPerIp: { limit: 20, windowSeconds: 60 * 60 },
   createPerIp: { limit: 10, windowSeconds: 60 * 60 },
 } as const;
