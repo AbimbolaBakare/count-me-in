@@ -6,7 +6,7 @@ import { checkAnswers, parseMoney, parseNoGos, todayIn } from "@countmein/core";
 import { getDb, getParticipantByToken, getPlanById, upsertConstraints } from "@countmein/db";
 import { clientIp, overLimit } from "../rate-limit";
 import { currentParticipant, getRememberedToken, rememberParticipant } from "../session";
-import { BAD_AMOUNT, isUuid, JOIN_FIRST, text, TOO_MANY, withFieldErrors, type ActionResult, type FormState } from "./form";
+import { BAD_AMOUNT, isUuid, JOIN_FIRST, keepValues, text, TOO_MANY, withFieldErrors, type ActionResult, type FormState } from "./form";
 
 export async function saveDraftAnswersAction(planId: string, draft: unknown): Promise<ActionResult> {
   if (!isUuid(planId)) return { ok: false, message: JOIN_FIRST };
@@ -38,6 +38,10 @@ export async function rememberMeAction(linkToken: unknown, replace: unknown): Pr
 }
 
 export async function saveConstraintsAction(_prev: FormState, form: FormData): Promise<FormState> {
+  return keepValues(form, await saveConstraints(form));
+}
+
+async function saveConstraints(form: FormData): Promise<FormState> {
   const db = getDb();
   const found = await getParticipantByToken(db, text(form, "linkToken"));
   if (!found) return { message: "We couldn't find your spot in this plan." };

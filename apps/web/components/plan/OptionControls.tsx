@@ -39,15 +39,20 @@ export function VoteButton({
             if (!r.ok) setError(r.message);
           })
         }
-        className={`h-11 min-w-20 rounded-xl px-3 text-base font-semibold disabled:opacity-50 ${
-          optimistic ? "bg-ok text-white" : "border border-line bg-paper"
+        className={`flex h-11 min-w-24 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold transition-colors disabled:opacity-50 ${
+          optimistic ? "bg-text text-bg" : "border-2 border-line bg-panel hover:border-accent"
         }`}
       >
+        {optimistic && (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        )}
         {optimistic ? "Voted" : "Vote"}
-        {shown > 0 && <span className="ml-1.5 opacity-80">{shown}</span>}
+        {shown > 0 && <span className="opacity-70">{shown}</span>}
       </button>
       {error && (
-        <p className="mt-1 max-w-40 text-xs text-brand" role="alert">
+        <p className="mt-1 max-w-40 text-xs font-medium text-danger" role="alert">
           {error}
         </p>
       )}
@@ -61,7 +66,7 @@ export function RemoveOptionButton({ planId, optionId }: { planId: string; optio
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="mt-3 text-sm text-muted underline underline-offset-4">
+      <button type="button" onClick={() => setConfirming(true)} className="mt-3 text-sm font-medium text-muted underline underline-offset-4 hover:text-text">
         Remove
       </button>
     );
@@ -73,14 +78,14 @@ export function RemoveOptionButton({ planId, optionId }: { planId: string; optio
         type="button"
         disabled={pending}
         onClick={() => run(() => removeOptionAction(planId, optionId))}
-        className="font-semibold text-brand disabled:opacity-60"
+        className="font-semibold text-danger disabled:opacity-60"
       >
         {pending ? "Removing…" : "Remove"}
       </button>
-      <button type="button" onClick={() => setConfirming(false)} className="text-muted">
+      <button type="button" onClick={() => setConfirming(false)} className="font-medium text-muted">
         Keep
       </button>
-      {error && <span className="text-brand">{error}</span>}
+      {error && <span className="font-medium text-danger">{error}</span>}
     </div>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import { rememberMeAction } from "@/lib/actions/answers";
+import { button } from "./kit";
 import { useAction } from "./ui";
 
 export function RememberMe({ linkToken, name, current }: { linkToken: string; name: string; current?: string }) {
   const { pending, error, run } = useAction();
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-card p-4 text-sm">
+    <div className="rounded-[24px] border-2 border-accent bg-accent-soft p-5 text-[15px]">
       <p>
         {current ? (
           <>
@@ -23,11 +24,11 @@ export function RememberMe({ linkToken, name, current }: { linkToken: string; na
         type="button"
         disabled={pending}
         onClick={() => run(() => rememberMeAction(linkToken, !!current))}
-        className="mt-3 h-11 w-full rounded-xl border border-line bg-paper text-base font-semibold disabled:opacity-60"
+        className={`${button("primary", "md")} mt-4 w-full`}
       >
         {pending ? "Saving…" : current ? `Use this phone as ${name}` : `I'm ${name}, remember me`}
       </button>
-      {error && <p className="mt-2 text-brand">{error}</p>}
+      {error && <p className="mt-2 font-medium text-danger">{error}</p>}
     </div>
   );
 }

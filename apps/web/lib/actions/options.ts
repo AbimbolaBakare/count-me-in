@@ -13,7 +13,7 @@ import {
 import { addOption, getDb, removeOption, setVote } from "@countmein/db";
 import { overLimit } from "../rate-limit";
 import { currentParticipant } from "../session";
-import { BAD_AMOUNT, isUuid, JOIN_FIRST, text, TOO_MANY, withFieldErrors, type ActionResult, type FormState } from "./form";
+import { BAD_AMOUNT, isUuid, JOIN_FIRST, keepValues, text, TOO_MANY, withFieldErrors, type ActionResult, type FormState } from "./form";
 
 async function me(planId: string) {
   return isUuid(planId) ? (await currentParticipant(planId))?.participant : undefined;
@@ -53,7 +53,7 @@ export async function addOptionAction(_prev: FormState, form: FormData): Promise
     venue: text(form, "venue"),
     costPerPersonMinor: parseMoney(text(form, "cost"), currency),
   }));
-  return ok ? {} : state;
+  return ok ? {} : keepValues(form, state);
 }
 
 export async function addDraftOptionAction(planId: string, draft: unknown): Promise<ActionResult> {

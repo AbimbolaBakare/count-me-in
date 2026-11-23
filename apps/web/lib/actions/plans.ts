@@ -5,9 +5,17 @@ import { canJoin, createPlanInput, joinPlanInput, PLAN_CLOSED_MESSAGE } from "@c
 import { createPlan, getDb, getPlanByShareCode, joinPlan } from "@countmein/db";
 import { clientIp, overLimit } from "../rate-limit";
 import { rememberParticipant } from "../session";
-import { fromZod, text, TOO_MANY, type FormState } from "./form";
+import { fromZod, keepValues, text, TOO_MANY, type FormState } from "./form";
 
 export async function createPlanAction(_prev: FormState, form: FormData): Promise<FormState> {
+  return keepValues(form, await create(form));
+}
+
+export async function joinPlanAction(_prev: FormState, form: FormData): Promise<FormState> {
+  return keepValues(form, await join(form));
+}
+
+async function create(form: FormData): Promise<FormState> {
   const parsed = createPlanInput.safeParse({
     type: text(form, "type"),
     title: text(form, "title"),
@@ -26,7 +34,7 @@ export async function createPlanAction(_prev: FormState, form: FormData): Promis
   redirect(`/me/${organiser.linkToken}?new=1`);
 }
 
-export async function joinPlanAction(_prev: FormState, form: FormData): Promise<FormState> {
+async function join(form: FormData): Promise<FormState> {
   const parsed = joinPlanInput.safeParse({
     shareCode: text(form, "shareCode"),
     displayName: text(form, "displayName"),

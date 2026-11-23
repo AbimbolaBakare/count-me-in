@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { currencySymbol } from "@countmein/core";
 import type { ActionResult } from "@/lib/actions/form";
+import { inputClass, primaryButtonClass } from "./kit";
 
 export function Field({
   label,
@@ -18,38 +19,38 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="block font-display text-[18px] font-bold tracking-tight">{label}</span>
       {hint && <span className="mt-0.5 block text-sm text-muted">{hint}</span>}
-      <div className="mt-2">{children}</div>
-      {errors?.map((e) => (
-        <span key={e} className="mt-1 block text-sm text-brand" role="alert">
-          {e}
-        </span>
-      ))}
+      <div className="mt-3">{children}</div>
+      <FieldErrors errors={errors} />
     </label>
   );
 }
 
-export const inputClass =
-  "w-full rounded-xl border border-line bg-card px-4 py-3 text-base outline-none focus:border-ink";
+export function FieldErrors({ errors }: { errors?: string[] }) {
+  return [...new Set(errors)].map((e) => (
+    <span key={e} className="mt-2 block text-sm font-medium text-danger" role="alert">
+      {e}
+    </span>
+  ));
+}
 
 export function SubmitButton({ children, pendingText }: { children: React.ReactNode; pendingText: string }) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="flex h-14 w-full items-center justify-center rounded-2xl bg-brand text-lg font-semibold text-brand-ink disabled:opacity-60"
-    >
+    <button type="submit" disabled={pending} className={primaryButtonClass}>
       {pending ? pendingText : children}
     </button>
   );
 }
 
-export function FormMessage({ message }: { message?: string }) {
+export function FormMessage({ message, tone = "danger" }: { message?: string | null; tone?: "danger" | "ok" }) {
   if (!message) return null;
   return (
-    <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-ink" role="alert">
+    <p
+      className={`rounded-2xl px-4 py-3 text-sm font-medium ${tone === "ok" ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"}`}
+      role={tone === "ok" ? "status" : "alert"}
+    >
       {message}
     </p>
   );
@@ -59,14 +60,14 @@ export function MoneyInput({ name, currency, defaultValue, placeholder }: { name
   const symbol = currencySymbol(currency);
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-muted">{symbol}</span>
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-muted">{symbol}</span>
       <input
         name={name}
         inputMode="decimal"
         placeholder={placeholder}
         defaultValue={defaultValue}
         className={inputClass}
-        style={{ paddingLeft: `calc(24px + ${symbol.length}ch)` }}
+        style={{ paddingLeft: `calc(26px + ${symbol.length}ch)` }}
       />
     </div>
   );
