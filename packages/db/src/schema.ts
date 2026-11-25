@@ -43,10 +43,15 @@ export const plans = pgTable(
     dateWindowStart: date("date_window_start", { mode: "string" }).notNull(),
     dateWindowEnd: date("date_window_end", { mode: "string" }).notNull(),
     shareCode: text("share_code").notNull().unique(),
+    lockedDate: date("locked_date", { mode: "string" }),
+    lockedTime: text("locked_time"),
+    lockedOptionId: uuid("locked_option_id"),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     index("plans_group_id_idx").on(t.groupId),
+    check("plans_locked_check", sql`(${t.status} = 'locked') = (${t.lockedDate} IS NOT NULL)`),
     check("plans_date_window_check", sql`${t.dateWindowEnd} >= ${t.dateWindowStart}`),
   ],
 ).enableRLS();

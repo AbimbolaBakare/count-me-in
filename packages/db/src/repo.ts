@@ -4,6 +4,7 @@ import {
   generateShareCode,
   type ConstraintsInput,
   type CreatePlanInput,
+  type LockInput,
   type OptionInput,
   type ParticipantConstraints,
   type PlanStatus,
@@ -72,12 +73,23 @@ export async function getParticipantNames(db: Db, planId: string) {
     .orderBy(asc(participants.createdAt));
 }
 
-export async function joinPlan(db: Db, planId: string, displayName: string) {
-  const [participant] = await db
-    .insert(participants)
-    .values({ planId, displayName, linkToken: generateLinkToken() })
-    .returning();
-  return participant!;
+export async function joinPlan(
+  db: Db,
+  planId: string,
+  displayName: string,
+  check: (plan: PlanRow) => string | null,
+): Promise<Guarded<ParticipantRow>> {
+  return db.transaction(async (tx) => {
+    const plan = await selectPlanForWrite(tx, planId, "share");
+    if (!plan) return { ok: false, message: "Plan not found." };
+    const error = check(plan);
+    if (error) return { ok: false, message: error };
+    const [participant] = await tx
+      .insert(participants)
+      .values({ planId, displayName, linkToken: generateLinkToken() })
+      .returning();
+    return { ok: true, value: participant! };
+  });
 }
 
 export async function getParticipantByToken(db: Db, linkToken: string) {
@@ -102,21 +114,28 @@ export async function upsertConstraints(
   db: Db,
   planId: string,
   participantId: string,
-  input: ConstraintsInput,
-) {
-  const values = {
-    availableDates: input.availableDates,
-    budgetMinor: input.budgetMinor,
-    noGos: input.noGos,
-    notes: input.notes,
-  };
-  await db
-    .insert(constraints)
-    .values({ planId, participantId, ...values })
-    .onConflictDoUpdate({
-      target: [constraints.planId, constraints.participantId],
-      set: { ...values, updatedAt: sql`now()` },
-    });
+  check: (plan: PlanRow) => Guarded<ConstraintsInput>,
+): Promise<Guarded<null>> {
+  return db.transaction(async (tx) => {
+    const plan = await selectPlanForWrite(tx, planId, "share");
+    if (!plan) return { ok: false, message: "Plan not found." };
+    const checked = check(plan);
+    if (!checked.ok) return checked;
+    const values = {
+      availableDates: checked.value.availableDates,
+      budgetMinor: checked.value.budgetMinor,
+      noGos: checked.value.noGos,
+      notes: checked.value.notes,
+    };
+    await tx
+      .insert(constraints)
+      .values({ planId, participantId, ...values })
+      .onConflictDoUpdate({
+        target: [constraints.planId, constraints.participantId],
+        set: { ...values, updatedAt: sql`now()` },
+      });
+    return { ok: true, value: null };
+  });
 }
 
 export async function getPlanView(db: Db, planId: string) {
@@ -164,7 +183,12 @@ export async function getPlanView(db: Db, planId: string) {
   };
 }
 
-async function lockPlan(tx: Tx, planId: string, mode: "update" | "share") {
+async function selectPlanForWrite(tx: Tx, planId: string, mode: "update" | "share") {
+  const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).for(mode);
+  return plan;
+}
+
+async function selectPlanWithOptionCount(tx: Tx, planId: string) {
   const [row] = await tx
     .select({
       plan: plans,
@@ -172,7 +196,7 @@ async function lockPlan(tx: Tx, planId: string, mode: "update" | "share") {
     })
     .from(plans)
     .where(eq(plans.id, planId))
-    .for(mode, { of: plans });
+    .for("update", { of: plans });
   return row;
 }
 
@@ -190,7 +214,7 @@ export async function addOption(
   nextStatus: NextStatus,
 ): Promise<Guarded<OptionRow>> {
   return db.transaction(async (tx) => {
-    const locked = await lockPlan(tx, planId, "update");
+    const locked = await selectPlanWithOptionCount(tx, planId);
     if (!locked) return { ok: false, message: "Plan not found." };
     const checked = check(locked.plan, locked.optionCount);
     if (!checked.ok) return checked;
@@ -208,7 +232,7 @@ export async function removeOption(
   nextStatus: NextStatus,
 ): Promise<Guarded<null>> {
   return db.transaction(async (tx) => {
-    const locked = await lockPlan(tx, planId, "update");
+    const locked = await selectPlanWithOptionCount(tx, planId);
     if (!locked) return { ok: false, message: "Plan not found." };
     const error = check(locked.plan);
     if (error) return { ok: false, message: error };
@@ -231,15 +255,44 @@ export async function setVote(
   check: (plan: PlanRow, option: OptionRow) => string | null,
 ): Promise<Guarded<null>> {
   return db.transaction(async (tx) => {
-    const locked = await lockPlan(tx, planId, "share");
+    const plan = await selectPlanForWrite(tx, planId, "share");
     const option = await tx.query.options.findFirst({ where: and(eq(options.id, optionId), eq(options.planId, planId)) });
-    if (!locked || !option) return { ok: false, message: "That option was removed." };
-    const error = check(locked.plan, option);
+    if (!plan || !option) return { ok: false, message: "That option was removed." };
+    const error = check(plan, option);
     if (error) return { ok: false, message: error };
     if (on) await tx.insert(votes).values({ optionId, participantId }).onConflictDoNothing();
     else await tx.delete(votes).where(and(eq(votes.optionId, optionId), eq(votes.participantId, participantId)));
     return { ok: true, value: null };
   });
+}
+
+export async function finalisePlan(
+  db: Db,
+  planId: string,
+  check: (plan: PlanRow, planOptions: { id: string; date: string | null }[]) => Guarded<LockInput>,
+): Promise<Guarded<null>> {
+  return db.transaction(async (tx) => {
+    const plan = await selectPlanForWrite(tx, planId, "update");
+    if (!plan) return { ok: false, message: "Plan not found." };
+    const planOptions = await tx.select({ id: options.id, date: options.date }).from(options).where(eq(options.planId, planId));
+    const checked = check(plan, planOptions);
+    if (!checked.ok) return checked;
+    await tx
+      .update(plans)
+      .set({
+        status: "locked",
+        lockedDate: checked.value.date,
+        lockedTime: checked.value.time,
+        lockedOptionId: checked.value.optionId,
+        lockedAt: sql`now()`,
+      })
+      .where(eq(plans.id, planId));
+    return { ok: true, value: null };
+  });
+}
+
+export async function getOption(db: Db, planId: string, optionId: string) {
+  return db.query.options.findFirst({ where: and(eq(options.id, optionId), eq(options.planId, planId)) });
 }
 
 export async function hitRateLimit(db: Db, key: string, windowStart: Date): Promise<number> {

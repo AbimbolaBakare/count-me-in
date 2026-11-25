@@ -43,6 +43,13 @@
       "when": 1794948364530,
       "tag": "0005_option_cost_check",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795431099059,
+      "tag": "0006_plan_lock",
+      "breakpoints": true
     }
   ]
 }
