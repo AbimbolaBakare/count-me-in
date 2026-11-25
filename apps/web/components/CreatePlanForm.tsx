@@ -6,7 +6,7 @@ import { createPlanAction } from "@/lib/actions/plans";
 import type { FormState } from "@/lib/actions/form";
 import { guessCurrency, type CurrencyOption } from "@/lib/currency";
 import { PLAN_TYPE_BLURB, PLAN_TYPE_LABEL } from "@/lib/format";
-import { inputClass } from "./kit";
+import { choiceTileClass, inputClass } from "./kit";
 import { Field, FieldErrors, FormMessage, SubmitButton } from "./ui";
 
 const noSubscribe = () => () => {};
@@ -34,7 +34,7 @@ export function CreatePlanForm({ today, currencies }: { today: string; currencie
           {PLAN_TYPES.map((t, i) => (
             <label key={t} className="cursor-pointer">
               <input type="radio" name="type" value={t} defaultChecked={v.type ? v.type === t : i === 0} className="peer sr-only" />
-              <span className="flex h-full flex-col gap-3 rounded-3xl border-2 border-line bg-panel p-3.5 transition-colors peer-checked:border-focus peer-checked:bg-accent-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
+              <span className={`flex h-full flex-col gap-3 rounded-3xl p-3.5 ${choiceTileClass}`}>
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   {ICONS[t]}
                 </svg>

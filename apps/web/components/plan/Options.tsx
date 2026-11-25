@@ -1,7 +1,6 @@
 import {
   canAddOption,
   checkBudgetFit,
-  formatOptionCost,
   optionsBlocker,
   voteBlocker,
   type DatedPlan,
@@ -10,7 +9,7 @@ import {
   type ParticipantConstraints,
 } from "@countmein/core";
 import { AvatarStack, Badge, Card, SectionTitle } from "@/components/kit";
-import { formatDate } from "@/lib/format";
+import { optionMeta } from "@/lib/format";
 import { AddOptionForm } from "./AddOptionForm";
 import { RemoveOptionButton, VoteButton } from "./OptionControls";
 
@@ -50,7 +49,7 @@ export function Options({
           {tallies.map(({ option, voterIds, leading }) => {
             const voted = !!myId && voterIds.includes(myId);
             const fit = isOrganiser && option.costPerPersonMinor ? checkBudgetFit(option.costPerPersonMinor, answers) : null;
-            const meta = [option.date && formatDate(option.date, locale), option.venue, formatOptionCost(option.costPerPersonMinor, plan.currency)].filter(Boolean);
+            const meta = optionMeta(option, plan.currency, locale);
             return (
               <li key={option.id}>
                 <Card highlight={leading}>
@@ -62,7 +61,7 @@ export function Options({
                         </div>
                       )}
                       <h3 className="font-display text-[22px] leading-tight font-extrabold tracking-tight">{option.title}</h3>
-                      {meta.length > 0 && <p className="mt-1 text-[15px] font-medium text-muted">{meta.join(" · ")}</p>}
+                      {meta && <p className="mt-1 text-[15px] font-medium text-muted">{meta}</p>}
                     </div>
                     {myId && (
                       <VoteButton

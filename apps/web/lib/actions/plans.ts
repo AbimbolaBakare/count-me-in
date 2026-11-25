@@ -47,7 +47,8 @@ async function join(form: FormData): Promise<FormState> {
   if (!canJoin(plan.status)) return { message: PLAN_CLOSED_MESSAGE };
   if (await overLimit("joinPerIp", await clientIp())) return { message: TOO_MANY };
 
-  const participant = await joinPlan(db, plan.id, parsed.data.displayName);
-  await rememberParticipant(plan.id, participant.linkToken);
-  redirect(`/me/${participant.linkToken}`);
+  const joined = await joinPlan(db, plan.id, parsed.data.displayName, (p) => (canJoin(p.status) ? null : PLAN_CLOSED_MESSAGE));
+  if (!joined.ok) return { message: joined.message };
+  await rememberParticipant(plan.id, joined.value.linkToken);
+  redirect(`/me/${joined.value.linkToken}`);
 }

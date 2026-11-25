@@ -2,15 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { answerState, enumerateDates, findCommonDates, openWindow, summarizeConstraints, tallyVotes, todayIn } from "@countmein/core";
+import {
+  answerState,
+  enumerateDates,
+  findCommonDates,
+  isLockable,
+  isLocked,
+  lockedDetails,
+  openWindow,
+  summarizeConstraints,
+  tallyVotes,
+  todayIn,
+} from "@countmein/core";
 import { getDb, getPlanView } from "@countmein/db";
 import { PlanChat } from "@/components/PlanChat";
 import { BudgetSummary, NoGos } from "@/components/plan/AnswerSummary";
 import { BestDates } from "@/components/plan/BestDates";
 import { InviteCard } from "@/components/plan/InviteCard";
+import { LockedPlan } from "@/components/plan/LockedPlan";
+import { LockPlan } from "@/components/plan/LockPlan";
 import { Options } from "@/components/plan/Options";
 import { WhoIsIn } from "@/components/plan/WhoIsIn";
-import { formatRange, PLAN_TYPE_LABEL } from "@/lib/format";
+import { formatRange, optionMeta, PLAN_TYPE_LABEL } from "@/lib/format";
 import { AvatarStack, button, Card, primaryButtonClass, ProgressBar, StatusPill, TypePill } from "@/components/kit";
 import { FormMessage } from "@/components/ui";
 import { viewerLocale } from "@/lib/locale";
@@ -45,7 +58,11 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const answered = participants.filter((p) => p.responded).length;
   const meAnswered = participants.find((p) => p.id === myId)?.responded ?? false;
   const canAnswer = answerState(plan, today).kind === "open";
-  const inviteFirst = isOrganiser && participants.length === 1;
+  const tallies = tallyVotes(view.options, view.votes);
+  const locked = lockedDetails(plan, view.options);
+  const closed = isLocked(plan);
+  const inviteFirst = !closed && isOrganiser && participants.length === 1;
+  const canLock = isOrganiser && !closed && open !== null;
 
   return (
     <section className="space-y-10">
@@ -74,7 +91,18 @@ export default async function PlanPage({ params, searchParams }: Props) {
 
       {saved && <FormMessage tone="ok" message="Saved. You're in." />}
 
-      {!myId && (
+      {locked && (
+        <LockedPlan
+          planId={plan.id}
+          planTitle={plan.title}
+          details={locked}
+          currency={plan.currency}
+          names={participants.map((p) => p.displayName)}
+          locale={locale}
+        />
+      )}
+
+      {!myId && !closed && (
         <Card highlight>
           <p className="font-display text-[22px] font-extrabold tracking-tight">Want in?</p>
           <p className="mt-1 text-[15px] text-muted">Say when you&apos;re free. About 30 seconds, no account.</p>
@@ -99,7 +127,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <Options
         plan={plan}
         today={today}
-        tallies={tallyVotes(view.options, view.votes)}
+        tallies={tallies}
         answers={answers}
         myId={myId}
         isOrganiser={isOrganiser}
@@ -108,7 +136,26 @@ export default async function PlanPage({ params, searchParams }: Props) {
         locale={locale}
       />
 
-      <BestDates locale={locale} best={best} windowOpen={open !== null} responded={summary.responded} nameOf={nameOf} />
+      {!closed && <BestDates locale={locale} best={best} windowOpen={open !== null} responded={summary.responded} nameOf={nameOf} />}
+
+      {canLock && open && (
+        <LockPlan
+          planId={plan.id}
+          planTitle={plan.title}
+          choices={tallies
+            .filter(({ option }) => isLockable(option, plan, today))
+            .map(({ option, voterIds }) => ({
+              id: option.id,
+              title: option.title,
+              date: option.date,
+              votes: voterIds.length,
+              detail: optionMeta(option, plan.currency, locale),
+            }))}
+          dates={enumerateDates(open)}
+          suggestedDate={best[0]?.date ?? null}
+          locale={locale}
+        />
+      )}
 
       {myId && <PlanChat planId={plan.id} isOrganiser={isOrganiser} currency={plan.currency} locale={locale} />}
 
@@ -118,9 +165,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
 
       {summary.noGos.length > 0 && <NoGos noGos={summary.noGos} />}
 
-      {!inviteFirst && <InviteCard title={plan.title} shareCode={plan.shareCode} prominent={false} />}
+      {!inviteFirst && !closed && <InviteCard title={plan.title} shareCode={plan.shareCode} prominent={false} />}
 
-      {myId && token && meAnswered && (
+      {myId && token && meAnswered && !closed && (
         <Link href={`/me/${token}`} className={`${button("secondary", "md")} w-full`}>
           Change my answers
         </Link>

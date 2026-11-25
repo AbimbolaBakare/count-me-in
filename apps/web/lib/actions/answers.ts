@@ -2,24 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { checkAnswers, parseMoney, parseNoGos, todayIn } from "@countmein/core";
-import { getDb, getParticipantByToken, getPlanById, upsertConstraints } from "@countmein/db";
+import { checkAnswers, parseMoney, parseNoGos, todayIn, type ConstraintsInput } from "@countmein/core";
+import { getDb, getParticipantByToken, upsertConstraints, type Guarded, type PlanRow } from "@countmein/db";
 import { clientIp, overLimit } from "../rate-limit";
 import { currentParticipant, getRememberedToken, rememberParticipant } from "../session";
 import { BAD_AMOUNT, isUuid, JOIN_FIRST, keepValues, text, TOO_MANY, withFieldErrors, type ActionResult, type FormState } from "./form";
 
+const answersFor =
+  (input: unknown) =>
+  (plan: PlanRow): Guarded<ConstraintsInput> => {
+    const checked = checkAnswers(input, plan, todayIn(plan.timeZone));
+    return checked.ok ? { ok: true, value: checked.answers } : checked;
+  };
+
 export async function saveDraftAnswersAction(planId: string, draft: unknown): Promise<ActionResult> {
-  if (!isUuid(planId)) return { ok: false, message: JOIN_FIRST };
-  const db = getDb();
-  const [me, plan] = await Promise.all([currentParticipant(planId), getPlanById(db, planId)]);
-  if (!me || !plan) return { ok: false, message: JOIN_FIRST };
+  const me = isUuid(planId) ? await currentParticipant(planId) : undefined;
+  if (!me) return { ok: false, message: JOIN_FIRST };
   if (await overLimit("savePerParticipant", me.participant.id)) return { ok: false, message: TOO_MANY };
 
-  const checked = checkAnswers(draft, plan, todayIn(plan.timeZone));
-  if (!checked.ok) return { ok: false, message: checked.message };
-
-  await upsertConstraints(db, plan.id, me.participant.id, checked.answers);
-  revalidatePath(`/plan/${plan.id}`);
+  const saved = await upsertConstraints(getDb(), planId, me.participant.id, answersFor(draft));
+  if (!saved.ok) return { ok: false, message: saved.message };
+  revalidatePath(`/plan/${planId}`);
   return { ok: true, message: "Saved." };
 }
 
@@ -55,21 +58,18 @@ async function saveConstraints(form: FormData): Promise<FormState> {
     return withFieldErrors({ budgetMinor: [BAD_AMOUNT] });
   }
 
-  const checked = checkAnswers(
-    {
+  const saved = await upsertConstraints(
+    db,
+    plan.id,
+    participant.id,
+    answersFor({
       availableDates: form.getAll("dates").filter((d): d is string => typeof d === "string"),
       budgetMinor,
       noGos: parseNoGos(text(form, "noGos")),
       notes: text(form, "notes"),
-    },
-    plan,
-    todayIn(plan.timeZone),
+    }),
   );
-  if (!checked.ok) {
-    return checked.fieldErrors ? withFieldErrors(checked.fieldErrors) : { message: checked.message };
-  }
-
-  await upsertConstraints(db, plan.id, participant.id, checked.answers);
+  if (!saved.ok) return saved.fieldErrors ? withFieldErrors(saved.fieldErrors) : { message: saved.message };
   await rememberParticipant(plan.id, participant.linkToken);
   redirect(`/plan/${plan.id}?saved=1`);
 }

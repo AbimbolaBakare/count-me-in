@@ -4,7 +4,7 @@ import { cache } from "react";
 import { canJoin, PLAN_CLOSED_MESSAGE } from "@countmein/core";
 import { getDb, getParticipantNames, getPlanByShareCode } from "@countmein/db";
 import { JoinForm } from "@/components/JoinForm";
-import { AvatarStack, Card } from "@/components/kit";
+import { AvatarStack, Card, Ticket } from "@/components/kit";
 import { formatRange, PLAN_TYPE_LABEL } from "@/lib/format";
 import { viewerLocale } from "@/lib/locale";
 import { currentParticipant } from "@/lib/session";
@@ -35,7 +35,7 @@ export default async function JoinPage({ params }: Props) {
 
   return (
     <section className="space-y-8">
-      <div className="rotate-[-1.5deg] rounded-[32px] bg-card p-6 text-on-card shadow-[0_30px_60px_-36px_rgb(0_0_0/0.5)]">
+      <Ticket>
         <p className="text-[12px] font-bold tracking-[0.16em] text-on-card-muted">
           {organiser ? `${organiser.toUpperCase()} INVITED YOU` : "YOU'RE INVITED"} · {PLAN_TYPE_LABEL[plan.type].toUpperCase()}
         </p>
@@ -50,7 +50,7 @@ export default async function JoinPage({ params }: Props) {
             <span>{whoIsIn(people.map((p) => p.displayName))}</span>
           </div>
         )}
-      </div>
+      </Ticket>
 
       {!canJoin(plan.status) ? (
         <Card>

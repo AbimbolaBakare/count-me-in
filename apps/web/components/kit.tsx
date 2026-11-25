@@ -8,6 +8,7 @@ export const textareaClass = inputClass.replace("h-14", "min-h-24 py-3");
 const BUTTON_VARIANTS = {
   primary: "bg-accent text-on-accent",
   secondary: "border border-line bg-surface text-text",
+  whatsapp: "bg-whatsapp text-on-whatsapp",
 };
 
 const BUTTON_SIZES = { sm: "h-10 px-4 text-[15px]", md: "h-12 px-5 text-base", lg: "h-14 px-7 text-[17px]" };
@@ -17,6 +18,9 @@ export function button(variant: keyof typeof BUTTON_VARIANTS = "primary", size: 
 }
 
 export const primaryButtonClass = `${button()} w-full`;
+
+export const choiceTileClass =
+  "border-2 border-line bg-panel transition-colors peer-checked:border-focus peer-checked:bg-accent-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus";
 
 
 export function Card({ children, className = "", highlight = false }: { children: React.ReactNode; className?: string; highlight?: boolean }) {
@@ -123,4 +127,8 @@ export function TypingDots({ dotClass = "bg-muted" }: { dotClass?: string }) {
       ))}
     </>
   );
+}
+
+export function Ticket({ children }: { children: React.ReactNode }) {
+  return <div className="rotate-[-1.5deg] rounded-[32px] bg-card p-6 text-on-card shadow-ticket">{children}</div>;
 }

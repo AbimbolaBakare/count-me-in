@@ -1,4 +1,4 @@
-import type { IsoDate, PlanType } from "@countmein/core";
+import { formatOptionCost, type IsoDate, type MinorUnits, type PlanType } from "@countmein/core";
 
 const utc = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
 
@@ -36,6 +36,24 @@ export function formatMonth(date: IsoDate, locale: string): string {
 
 export function formatDayLabel(date: IsoDate, locale: string): string {
   return dtf(locale, { weekday: "long", day: "numeric", month: "long" }).format(utc(date));
+}
+
+export function formatTime(time: string, locale: string): string {
+  return dtf(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(`1970-01-01T${time.slice(0, 5)}:00Z`));
+}
+
+export function formatWhen(date: IsoDate, time: string | null, locale: string): string {
+  return time ? `${formatDayLabel(date, locale)} · ${formatTime(time, locale)}` : formatDayLabel(date, locale);
+}
+
+export function optionMeta(
+  option: { date: IsoDate | null; venue: string | null; costPerPersonMinor: MinorUnits | null },
+  currency: string,
+  locale: string,
+): string {
+  return [option.date && formatDate(option.date, locale), option.venue, formatOptionCost(option.costPerPersonMinor, currency)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function isoWeekday(date: IsoDate): number {

@@ -19,6 +19,7 @@
   --on-night-muted: #ada79b;
   --on-night-faint: #8a8478;
   --on-avatar: #ffffff;
+  --ticket-shadow: 0 30px 60px -36px rgb(26 25 22 / 0.5);
   --on-card-ok: #1f7a4d;
   --on-card-danger: #b3261e;
   --whatsapp: #25d366;
@@ -53,6 +54,7 @@
   --on-card-muted: #5e584d;
   --night: #24221e;
   --on-avatar: #1a1916;
+  --ticket-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8);
   --accent-soft: #3a2c10;
   --link: #ffb627;
   --focus: #ffb627;
@@ -100,6 +102,7 @@
   --color-kemi: var(--kemi);
   --color-dami: var(--dami);
   --color-seun: var(--seun);
+  --shadow-ticket: var(--ticket-shadow);
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 }
