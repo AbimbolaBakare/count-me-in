@@ -6,6 +6,7 @@ export const RATE_LIMITS = {
   savePerParticipant: { limit: 60, windowSeconds: 60 * 60 },
   optionPerParticipant: { limit: 30, windowSeconds: 60 * 60 },
   votePerParticipant: { limit: 120, windowSeconds: 60 * 60 },
+  lockPerParticipant: { limit: 10, windowSeconds: 60 * 60 },
   rememberPerIp: { limit: 60, windowSeconds: 60 * 60 },
   joinPerIp: { limit: 20, windowSeconds: 60 * 60 },
   createPerIp: { limit: 10, windowSeconds: 60 * 60 },

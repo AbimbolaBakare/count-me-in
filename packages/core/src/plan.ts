@@ -4,7 +4,7 @@ import type { DateWindow, IsoDate, MinorUnits, ParticipantConstraints, PlanStatu
 export const MAX_WINDOW_DAYS = 62;
 
 const TRANSITIONS: Record<PlanStatus, readonly PlanStatus[]> = {
-  collecting: ["voting"],
+  collecting: ["voting", "locked"],
   voting: ["collecting", "locked"],
   locked: [],
 };

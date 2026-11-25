@@ -19,14 +19,15 @@ import {
 } from "../src";
 
 describe("plan status", () => {
-  it("allows collecting → voting → locked, and voting back to collecting", () => {
+  it("allows collecting → voting → locked, voting back to collecting, and locking straight from collecting", () => {
     expect(canTransition("collecting", "voting")).toBe(true);
     expect(canTransition("voting", "locked")).toBe(true);
     expect(canTransition("voting", "collecting")).toBe(true);
   });
-  it("never leaves locked and never skips voting", () => {
+  it("never leaves locked", () => {
     expect(canTransition("locked", "voting")).toBe(false);
-    expect(canTransition("collecting", "locked")).toBe(false);
+    expect(canTransition("locked", "collecting")).toBe(false);
+    expect(canTransition("collecting", "locked")).toBe(true);
   });
 });
 
