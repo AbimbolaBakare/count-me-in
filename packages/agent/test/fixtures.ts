@@ -19,6 +19,9 @@ export function birthdayContext(viewer: "organiser" | "friend" = "organiser"): P
       timeZone: "Africa/Lagos",
       dateWindowStart: "2026-12-05",
       dateWindowEnd: "2026-12-20",
+      lockedDate: null,
+      lockedTime: null,
+      lockedOptionId: null,
     },
     participants,
     answers: [

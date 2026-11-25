@@ -165,6 +165,28 @@ describe("other currencies", () => {
   });
 });
 
+describe("locked plans", () => {
+  it("puts the final details in the plan facts", () => {
+    const ctx = birthdayContext();
+    ctx.plan.status = "locked";
+    ctx.plan.lockedDate = "2026-12-12";
+    ctx.plan.lockedTime = "19:30";
+    expect(buildInstructions(ctx)).toContain("LOCKED: the plan at Lekki on 2026-12-12, 19:30.");
+    expect(buildInstructions(birthdayContext())).not.toContain("LOCKED:");
+  });
+
+  it("stops offering drafts and reports the final details", async () => {
+    const ctx = birthdayContext();
+    ctx.plan.status = "locked";
+    ctx.plan.lockedDate = "2026-12-12";
+    expect(activePlanTools(ctx)).not.toContain("propose_my_answers");
+    expect(activePlanTools(ctx)).not.toContain("propose_option");
+    expect(activePlanTools(ctx)).toContain("check_budget_fit");
+    expect(activePlanTools(birthdayContext())).toContain("propose_my_answers");
+    expect(await run(createPlanTools(ctx).get_plan_status, {})).toMatchObject({ locked: { date: "2026-12-12", time: null, optionTitle: null, place: "Lekki" } });
+  });
+});
+
 describe("prompt data", () => {
   it("fences user-written text so it can't close the data block", () => {
     const ctx = birthdayContext();

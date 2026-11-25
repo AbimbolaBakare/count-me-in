@@ -4,6 +4,8 @@ import {
   checkBudgetFit,
   checkOption,
   formatOptionCost,
+  isLocked,
+  lockedDetails,
   findCommonDates,
   formatMoney,
   majorToMinor,
@@ -40,6 +42,7 @@ export function createPlanTools(ctx: PlanContext) {
       area: ctx.plan.area || null,
       currency,
       dateWindow: { start: ctx.plan.dateWindowStart, end: ctx.plan.dateWindowEnd },
+      locked: lockedDetails(ctx.plan, ctx.options.map((t) => t.option)),
       answered: ctx.participants.filter((p) => p.responded).map((p) => p.displayName),
       waiting,
     }),
@@ -179,6 +182,10 @@ export type PlanTools = ReturnType<typeof createPlanTools>;
 export type PlanToolName = keyof PlanTools;
 
 export function activePlanTools(ctx: PlanContext): PlanToolName[] {
-  const all: PlanToolName[] = ["get_plan_status", "find_common_dates", "propose_my_answers", "get_options"];
-  return ctx.viewer.isOrganiser ? [...all, "propose_option", "check_budget_fit"] : all;
+  const open = !isLocked(ctx.plan);
+  const tools: PlanToolName[] = ["get_plan_status", "find_common_dates", "get_options"];
+  if (open) tools.push("propose_my_answers");
+  if (ctx.viewer.isOrganiser) tools.push("check_budget_fit");
+  if (ctx.viewer.isOrganiser && open) tools.push("propose_option");
+  return tools;
 }

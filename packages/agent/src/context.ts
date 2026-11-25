@@ -24,6 +24,9 @@ export interface PlanContext {
     timeZone: string;
     dateWindowStart: IsoDate;
     dateWindowEnd: IsoDate;
+    lockedDate: IsoDate | null;
+    lockedTime: string | null;
+    lockedOptionId: string | null;
   };
   participants: { id: string; displayName: string; isOrganiser: boolean; responded: boolean }[];
   answers: ParticipantConstraints[];
