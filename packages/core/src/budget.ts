@@ -29,3 +29,16 @@ export function checkBudgetFit(
 
   return { fits: over.length === 0, within, over };
 }
+
+export type SpendTier = "cheap" | "middle" | "treat";
+
+export function spendTiers(costs: readonly (MinorUnits | null)[]): { tier: SpendTier; minor: MinorUnits }[] {
+  const sorted = [...new Set(costs.filter((c): c is MinorUnits => c !== null && c > 0))].sort((a, b) => a - b);
+  if (sorted.length < 2) return [];
+  if (sorted.length === 2) return [{ tier: "cheap", minor: sorted[0]! }, { tier: "treat", minor: sorted[1]! }];
+  return [
+    { tier: "cheap", minor: sorted[0]! },
+    { tier: "middle", minor: sorted[Math.floor(sorted.length / 2)]! },
+    { tier: "treat", minor: sorted.at(-1)! },
+  ];
+}

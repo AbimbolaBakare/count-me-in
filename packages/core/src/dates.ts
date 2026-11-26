@@ -64,3 +64,14 @@ export function todayIn(timeZone: string, now: Date = new Date()): IsoDate {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+
+export const DATE_PRESETS = ["this-weekend", "next-weekend", "two-weeks"] as const;
+export type DatePreset = (typeof DATE_PRESETS)[number];
+
+export function presetWindow(preset: DatePreset, today: IsoDate): DateWindow {
+  if (preset === "two-weeks") return { start: today, end: addDays(today, 13) };
+  const day = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const saturday = day === 0 ? addDays(today, -1) : addDays(today, 6 - day);
+  if (preset === "this-weekend") return { start: saturday < today ? today : saturday, end: addDays(saturday, 1) };
+  return { start: addDays(saturday, 7), end: addDays(saturday, 8) };
+}

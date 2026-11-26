@@ -44,3 +44,31 @@ export function findCommonDates(
 
   return limit === undefined ? ranked : ranked.slice(0, Math.max(0, limit));
 }
+
+export interface RegisterGrid {
+  dates: IsoDate[];
+  rows: { participantId: string; responded: boolean; free: boolean[] }[];
+  highlight: number | null;
+  top: DateCandidate | null;
+}
+
+export function registerGrid(
+  people: readonly { id: string; responded: boolean }[],
+  constraints: readonly Pick<ParticipantConstraints, "participantId" | "availableDates">[],
+  best: readonly DateCandidate[],
+  maxDates = 4,
+): RegisterGrid {
+  const dates = best.slice(0, maxDates).map((d) => d.date).sort();
+  const free = new Map(constraints.map((c) => [c.participantId, new Set(c.availableDates)]));
+  const top = best[0] ?? null;
+  return {
+    dates,
+    rows: people.map((p) => ({
+      participantId: p.id,
+      responded: p.responded,
+      free: dates.map((d) => p.responded && !!free.get(p.id)?.has(d)),
+    })),
+    highlight: top ? dates.indexOf(top.date) : null,
+    top,
+  };
+}
