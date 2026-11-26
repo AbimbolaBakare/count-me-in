@@ -92,10 +92,12 @@ export async function joinPlan(
   });
 }
 
+export async function findParticipantByToken(db: Db, linkToken: string) {
+  return db.query.participants.findFirst({ where: eq(participants.linkToken, linkToken) });
+}
+
 export async function getParticipantByToken(db: Db, linkToken: string) {
-  const participant = await db.query.participants.findFirst({
-    where: eq(participants.linkToken, linkToken),
-  });
+  const participant = await findParticipantByToken(db, linkToken);
   if (!participant) return undefined;
   const [plan, answers] = await Promise.all([
     getPlanById(db, participant.planId),

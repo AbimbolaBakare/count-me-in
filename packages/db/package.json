@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
-    "studio": "drizzle-kit studio"
+    "studio": "drizzle-kit studio",
+    "seed": "tsx src/seed.ts"
   },
   "dependencies": {
     "@countmein/core": "workspace:*",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/node": "26.6.6",
     "drizzle-kit": "0.31.11",
-    "eslint": "9.39.5"
+    "eslint": "9.39.5",
+    "tsx": "4.23.15"
   }
 }
