@@ -20,10 +20,19 @@ export function formatDate(date: IsoDate, locale: string): string {
   return dtf(locale, SHORT).format(utc(date));
 }
 
-export function formatDateParts(date: IsoDate, locale: string) {
-  const parts = dtf(locale, SHORT).formatToParts(utc(date));
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  return { weekday: get("weekday"), day: get("day"), month: get("month") };
+
+function dateParts(date: IsoDate, locale: string, options: Intl.DateTimeFormatOptions) {
+  const parts = dtf(locale, options).formatToParts(utc(date));
+  return (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value.replace(/\.$/, "") ?? "";
+}
+
+export function formatColumn(date: IsoDate, locale: string, withMonth = false): string {
+  const get = dateParts(date, locale, { weekday: "short", day: "numeric", ...(withMonth ? { month: "short" } : {}) });
+  return [get("weekday"), get("day"), withMonth ? get("month") : ""].filter(Boolean).join(" ");
+}
+
+export function startedBy(organiser: string | null | undefined, ...details: (string | null | undefined | false)[]): string {
+  return [organiser && `${organiser} started this`, ...details].filter(Boolean).join(" · ");
 }
 
 export function formatRange(start: IsoDate, end: IsoDate, locale: string): string {

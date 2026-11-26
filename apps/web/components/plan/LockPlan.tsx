@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { lockPlanAction } from "@/lib/actions/lock";
 import { formatDayLabel, formatWhen } from "@/lib/format";
-import { button, Card, choiceTileClass, inputClass } from "../kit";
+import { button, inputClass, selectClass, Sheet, SheetTitle } from "../kit";
+import { Box } from "../register/Box";
+import { MarginNote } from "../register/Marks";
 import { FormMessage, useAction } from "../ui";
 
 interface LockChoice {
@@ -40,9 +42,9 @@ export function LockPlan({
 
   if (step === "closed") {
     return (
-      <div className="rounded-[28px] border-2 border-dashed border-line p-5 sm:p-6">
-        <p className="font-display text-[22px] font-extrabold tracking-tight">Ready to decide?</p>
-        <p className="mt-1 text-[15px] text-muted">Pick the winner and lock it in. Everyone sees the final plan.</p>
+      <div className="border-2 border-dashed border-ink p-5">
+        <SheetTitle>Ready to decide?</SheetTitle>
+        <p className="mt-1 text-[14px] text-muted">Pick the winner and lock it in. Everyone sees the final plan.</p>
         <button type="button" onClick={() => setStep("pick")} className={`${button("secondary", "md")} mt-4 w-full`}>
           Lock the plan
         </button>
@@ -52,16 +54,16 @@ export function LockPlan({
 
   if (step === "review") {
     return (
-      <Card highlight>
-        <p className="text-[12px] font-bold tracking-[0.14em] text-muted uppercase">Check before you lock</p>
-        <p className="mt-2 font-display text-[28px] leading-tight font-extrabold tracking-tight">{choice?.title ?? planTitle}</p>
-        <p className="mt-1 text-[16px] font-semibold">{formatWhen(date, time || null, locale)}</p>
+      <Sheet highlight>
+        <p className="text-[12px] font-medium tracking-[0.12em] text-muted uppercase">Check before you lock</p>
+        <p className="mt-2 font-head text-[26px] leading-tight font-extrabold">{choice?.title ?? planTitle}</p>
+        <p className="mt-1 text-[16px] font-medium">{formatWhen(date, time || null, locale)}</p>
         {choice?.detail && <p className="mt-1 text-[15px] text-muted">{choice.detail}</p>}
-        <ul className="mt-4 space-y-1.5 text-[15px]">
-          <li>• Everyone sees this as the final plan.</li>
-          <li>• Answers and votes close.</li>
-          <li>• You can&apos;t unlock it afterwards.</li>
+        <ul className="mt-4 space-y-1 text-[14px]">
+          <li>— Everyone sees this as the final plan.</li>
+          <li>— Answers and votes close.</li>
         </ul>
+        <MarginNote className="mt-3">You can&apos;t unlock it afterwards.</MarginNote>
         <div className="mt-5 space-y-2">
           <FormMessage message={error} />
           <button
@@ -76,29 +78,28 @@ export function LockPlan({
             Back
           </button>
         </div>
-      </Card>
+      </Sheet>
     );
   }
 
   return (
-    <Card>
-      <p className="font-display text-[22px] font-extrabold tracking-tight">Lock the plan</p>
+    <Sheet>
+      <SheetTitle>Lock the plan</SheetTitle>
 
       <fieldset className="mt-5">
-        <legend className="font-display text-[18px] font-bold">What&apos;s the plan?</legend>
-        <div className="mt-3 space-y-2">
+        <legend className="font-head text-[17px] font-bold">What&apos;s the plan?</legend>
+        <div className="mt-2">
           {[...choices, null].map((c) => {
             const id = c?.id ?? null;
             return (
-              <label key={id ?? "none"} className="block cursor-pointer">
+              <label key={id ?? "none"} className="flex min-h-14 cursor-pointer items-center gap-3 border-b border-line py-2">
                 <input type="radio" name="lock-option" checked={optionId === id} onChange={() => setOptionId(id)} className="peer sr-only" />
-                <span className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 ${choiceTileClass}`}>
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{c ? c.title : "Just a date, no option"}</span>
-                    {c?.detail && <span className="block truncate text-[13px] text-muted">{c.detail}</span>}
-                  </span>
-                  {c && <span className="shrink-0 text-[13px] font-semibold text-muted">{c.votes} {c.votes === 1 ? "vote" : "votes"}</span>}
+                <Box />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{c ? c.title : "Just a date, no option"}</span>
+                  {c?.detail && <span className="block truncate text-[12px] text-muted">{c.detail}</span>}
                 </span>
+                {c && <span className="shrink-0 text-[12px] text-muted">{c.votes} {c.votes === 1 ? "vote" : "votes"}</span>}
               </label>
             );
           })}
@@ -107,11 +108,11 @@ export function LockPlan({
 
       <div className="mt-6 grid grid-cols-[1.4fr_1fr] gap-3">
         <label>
-          <span className="mb-1.5 block text-sm font-semibold text-muted">Date</span>
+          <span className="block text-[13px] text-muted">Date</span>
           {choice?.date ? (
-            <span className={`${inputClass} flex items-center font-semibold`}>{formatDayLabel(choice.date, locale)}</span>
+            <span className={`${inputClass} flex items-center font-medium`}>{formatDayLabel(choice.date, locale)}</span>
           ) : (
-            <select value={pickedDate} onChange={(e) => setPickedDate(e.target.value)} className={inputClass}>
+            <select value={pickedDate} onChange={(e) => setPickedDate(e.target.value)} className={selectClass}>
               {dates.map((d) => (
                 <option key={d} value={d}>
                   {formatDayLabel(d, locale)}
@@ -122,7 +123,7 @@ export function LockPlan({
           )}
         </label>
         <label>
-          <span className="mb-1.5 block text-sm font-semibold text-muted">Time (optional)</span>
+          <span className="block text-[13px] text-muted">Time (optional)</span>
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
         </label>
       </div>
@@ -135,6 +136,6 @@ export function LockPlan({
           Not yet
         </button>
       </div>
-    </Card>
+    </Sheet>
   );
 }

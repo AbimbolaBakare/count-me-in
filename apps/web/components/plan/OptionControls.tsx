@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { removeOptionAction, voteAction } from "@/lib/actions/options";
+import { Tick } from "../register/Tick";
 import { useAction } from "../ui";
 
 export function VoteButton({
@@ -21,14 +22,13 @@ export function VoteButton({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const shown = count + Number(optimistic) - Number(voted);
-  const disabled = pending || disabledReason !== null;
 
   return (
     <div className="shrink-0 text-right">
       <button
         type="button"
         aria-pressed={optimistic}
-        disabled={disabled}
+        disabled={pending || disabledReason !== null}
         title={disabledReason ?? undefined}
         onClick={() =>
           startTransition(async () => {
@@ -39,20 +39,16 @@ export function VoteButton({
             if (!r.ok) setError(r.message);
           })
         }
-        className={`flex h-11 min-w-24 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold transition-colors disabled:opacity-50 ${
-          optimistic ? "bg-text text-bg" : "border-2 border-line bg-panel hover:border-accent"
+        className={`flex h-11 min-w-24 items-center justify-center gap-1.5 px-3 font-head text-[15px] font-bold transition disabled:opacity-50 ${
+          optimistic ? "bg-pen text-on-pen" : "border-2 border-ink hover:bg-ink/5"
         }`}
       >
-        {optimistic && (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        )}
+        {optimistic && <Tick size={15} draw />}
         {optimistic ? "Voted" : "Vote"}
-        {shown > 0 && <span className="opacity-70">{shown}</span>}
+        {shown > 0 && <span className="font-mono text-[13px] font-medium opacity-80">{shown}</span>}
       </button>
       {error && (
-        <p className="mt-1 max-w-40 text-xs font-medium text-danger" role="alert">
+        <p className="mt-1 max-w-40 text-[12px] font-medium text-red" role="alert">
           {error}
         </p>
       )}
@@ -66,26 +62,21 @@ export function RemoveOptionButton({ planId, optionId }: { planId: string; optio
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="mt-3 text-sm font-medium text-muted underline underline-offset-4 hover:text-text">
+      <button type="button" onClick={() => setConfirming(true)} className="mt-1 h-11 text-[13px] text-muted underline underline-offset-4 hover:text-red">
         Remove
       </button>
     );
   }
   return (
-    <div className="mt-3 flex items-center gap-3 text-sm">
+    <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4 text-[13px]">
       <span>Remove it and its votes?</span>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => run(() => removeOptionAction(planId, optionId))}
-        className="font-semibold text-danger disabled:opacity-60"
-      >
+      <button type="button" disabled={pending} onClick={() => run(() => removeOptionAction(planId, optionId))} className="h-11 font-bold text-red disabled:opacity-60">
         {pending ? "Removing…" : "Remove"}
       </button>
-      <button type="button" onClick={() => setConfirming(false)} className="font-medium text-muted">
+      <button type="button" onClick={() => setConfirming(false)} className="h-11 text-muted">
         Keep
       </button>
-      {error && <span className="font-medium text-danger">{error}</span>}
+      {error && <span className="font-medium text-red">{error}</span>}
     </div>
   );
 }

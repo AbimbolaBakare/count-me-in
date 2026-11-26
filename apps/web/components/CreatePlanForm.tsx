@@ -1,79 +1,109 @@
 "use client";
 
-import { useActionState, useSyncExternalStore } from "react";
-import { PLAN_TYPES, type PlanType } from "@countmein/core";
+import { useActionState, useState, useSyncExternalStore } from "react";
+import { PLAN_TYPES, presetWindow, todayIn, type DatePreset } from "@countmein/core";
 import { createPlanAction } from "@/lib/actions/plans";
 import type { FormState } from "@/lib/actions/form";
 import { guessCurrency, type CurrencyOption } from "@/lib/currency";
 import { PLAN_TYPE_BLURB, PLAN_TYPE_LABEL } from "@/lib/format";
-import { choiceTileClass, inputClass } from "./kit";
+import { checkTileClass, inputClass, selectClass, StickyBar } from "./kit";
+import { Box } from "./register/Box";
+import { MarginNote } from "./register/Marks";
 import { Field, FieldErrors, FormMessage, SubmitButton } from "./ui";
 
 const noSubscribe = () => () => {};
 
-const ICONS: Record<PlanType, React.ReactNode> = {
-  hangout: <path d="M7 4v4M17 4v4M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" />,
-  birthday: <path d="M4 20h16M5 20v-7h14v7M8 13V9M12 13V9M16 13V9M8 6.5a1 1 0 1 0 0-.01M12 6.5a1 1 0 1 0 0-.01M16 6.5a1 1 0 1 0 0-.01" />,
-  trip: <path d="M3 14l18-7-4 13-5-5-4 3v-5l9-6" />,
-};
+const PRESETS = [
+  { id: "this-weekend", label: "This weekend" },
+  { id: "next-weekend", label: "Next weekend" },
+  { id: "two-weeks", label: "Next 2 weeks" },
+  { id: "pick", label: "Pick dates" },
+] as const;
+type Preset = DatePreset | "pick";
 
-export function CreatePlanForm({ today, currencies }: { today: string; currencies: CurrencyOption[] }) {
+const browserToday = () => todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+export function CreatePlanForm({ earliest, currencies }: { earliest: string; currencies: CurrencyOption[] }) {
   const [state, action] = useActionState<FormState, FormData>(createPlanAction, {});
   const e = state.fieldErrors ?? {};
   const v = state.values ?? {};
   const timeZone = useSyncExternalStore(noSubscribe, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "");
   const currency = useSyncExternalStore(noSubscribe, guessCurrency, () => "");
+  const today = useSyncExternalStore(noSubscribe, browserToday, () => "");
+  const [preset, setPreset] = useState<Preset>(v.dateWindowStart ? "pick" : "next-weekend");
+  const range = preset === "pick" || !today ? null : presetWindow(preset, today);
 
   return (
-    <form action={action} className="space-y-8">
+    <form action={action} className="space-y-9">
       <input type="hidden" name="timeZone" value={timeZone} />
+      {range && (
+        <>
+          <input type="hidden" name="dateWindowStart" value={range.start} />
+          <input type="hidden" name="dateWindowEnd" value={range.end} />
+        </>
+      )}
 
       <fieldset>
-        <legend className="font-display text-[18px] font-bold tracking-tight">Kind of plan</legend>
-        <div className="mt-3 grid grid-cols-3 gap-2.5">
+        <legend className="font-head text-[18px] font-bold">What kind?</legend>
+        <div className="mt-2">
           {PLAN_TYPES.map((t, i) => (
-            <label key={t} className="cursor-pointer">
+            <label key={t} className="flex min-h-14 cursor-pointer items-center gap-4 border-b border-line py-2.5">
               <input type="radio" name="type" value={t} defaultChecked={v.type ? v.type === t : i === 0} className="peer sr-only" />
-              <span className={`flex h-full flex-col gap-3 rounded-3xl p-3.5 ${choiceTileClass}`}>
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  {ICONS[t]}
-                </svg>
-                <span>
-                  <span className="block font-display text-[17px] font-bold">{PLAN_TYPE_LABEL[t]}</span>
-                  <span className="mt-0.5 block text-[13px] leading-tight text-muted">{PLAN_TYPE_BLURB[t]}</span>
-                </span>
+              <Box />
+              <span>
+                <span className="block text-[16px] font-medium">{PLAN_TYPE_LABEL[t]}</span>
+                <span className="block text-[13px] text-muted">{PLAN_TYPE_BLURB[t]}</span>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <Field label="Name it" errors={e.title}>
-        <input name="title" defaultValue={v.title} required maxLength={80} placeholder="e.g. Tobi's 30th" className={`${inputClass} text-[18px] font-semibold`} />
+      <Field label="Call it" errors={e.title}>
+        <input
+          name="title"
+          defaultValue={v.title}
+          required
+          maxLength={80}
+          placeholder="Beach day"
+          className={`${inputClass} font-hand text-[24px] text-pen placeholder:text-faint`}
+        />
       </Field>
 
       <fieldset>
-        <legend className="font-display text-[18px] font-bold tracking-tight">When could it happen?</legend>
-        <p className="mt-0.5 text-sm text-muted">The earliest and latest day. Up to two months.</p>
+        <legend className="font-head text-[18px] font-bold">Which days could work?</legend>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <label>
-            <span className="mb-1.5 block text-sm font-semibold text-muted">From</span>
-            <input type="date" name="dateWindowStart" defaultValue={v.dateWindowStart} required min={today} aria-label="From" className={inputClass} />
-          </label>
-          <label>
-            <span className="mb-1.5 block text-sm font-semibold text-muted">To</span>
-            <input type="date" name="dateWindowEnd" defaultValue={v.dateWindowEnd} required min={today} aria-label="To" className={inputClass} />
-          </label>
+          {PRESETS.map((p) => (
+            <label key={p.id} className="cursor-pointer">
+              <input type="radio" name="preset" checked={preset === p.id} onChange={() => setPreset(p.id)} className="peer sr-only" />
+              <span className={`grid h-14 place-items-center text-[14px] ${checkTileClass}`}>
+                {p.label}
+              </span>
+            </label>
+          ))}
         </div>
+        {preset === "pick" && (
+          <div className="mt-5 grid grid-cols-2 gap-4">
+            <label>
+              <span className="block text-[13px] text-muted">From</span>
+              <input type="date" name="dateWindowStart" defaultValue={v.dateWindowStart} required min={earliest} className={inputClass} />
+            </label>
+            <label>
+              <span className="block text-[13px] text-muted">To</span>
+              <input type="date" name="dateWindowEnd" defaultValue={v.dateWindowEnd} required min={earliest} className={inputClass} />
+            </label>
+          </div>
+        )}
         <FieldErrors errors={[...(e.dateWindowStart ?? []), ...(e.dateWindowEnd ?? [])]} />
+        <MarginNote className="mt-5">Answers stay open until you lock the plan.</MarginNote>
       </fieldset>
 
-      <div className="grid gap-8 sm:grid-cols-2 sm:gap-3">
+      <div className="grid gap-9 sm:grid-cols-2 sm:gap-5">
         <Field label="Where, roughly?" hint="Optional" errors={e.area}>
           <input name="area" defaultValue={v.area} maxLength={80} placeholder="Area or city" className={inputClass} />
         </Field>
         <Field label="Currency" hint="For budgets and costs" errors={e.currency}>
-          <select key={v.currency ?? currency} name="currency" defaultValue={v.currency || currency || "USD"} className={inputClass}>
+          <select key={v.currency ?? currency} name="currency" defaultValue={v.currency || currency || "USD"} className={selectClass}>
             {currencies.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.label}
@@ -88,9 +118,9 @@ export function CreatePlanForm({ today, currencies }: { today: string; currencie
       </Field>
 
       <FormMessage message={state.message} />
-      <div className="sticky bottom-4 z-10">
-        <SubmitButton pendingText="Creating…">Create plan and get the link</SubmitButton>
-      </div>
+      <StickyBar>
+        <SubmitButton pendingText="Making the link…">Get the link</SubmitButton>
+      </StickyBar>
     </form>
   );
 }

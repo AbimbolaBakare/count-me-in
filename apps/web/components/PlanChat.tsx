@@ -11,7 +11,7 @@ import type { ActionResult } from "@/lib/actions/form";
 import { addDraftOptionAction } from "@/lib/actions/options";
 import { MAX_TEXT_CHARS, MODEL_SWITCH_ENABLED, RATE_LIMITED_MESSAGE, recentMessages } from "@/lib/chat";
 import { formatDate } from "@/lib/format";
-import { button, TypingDots } from "./kit";
+import { button, inputClass, SectionTitle, Sheet } from "./kit";
 import { FormMessage, useAction } from "./ui";
 
 const SUGGESTIONS = {
@@ -54,62 +54,45 @@ export function PlanChat({ planId, isOrganiser, currency, locale }: { planId: st
   }
 
   return (
-    <section className="rounded-[28px] bg-night p-5 text-on-night sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-on-accent" aria-hidden>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" />
-            </svg>
-          </span>
-          <div>
-            <h2 className="font-display text-[22px] font-extrabold tracking-tight">Ask the planner</h2>
-            <p className="text-sm text-on-night-muted">It checks everyone&apos;s answers for you.</p>
-          </div>
-        </div>
-        {MODEL_SWITCH_ENABLED && (
-          <div role="radiogroup" aria-label="Model" className="flex shrink-0 rounded-full border border-white/15 p-0.5 text-xs">
-            {(Object.keys(PROVIDER_LABEL) as Provider[]).map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="radio"
-                aria-checked={provider === p}
-                onClick={() => setProvider(p)}
-                className={`rounded-full px-2.5 py-1 font-semibold ${provider === p ? "bg-on-night text-night" : "text-on-night-muted"}`}
-              >
-                {PROVIDER_LABEL[p]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+    <section>
+      <SectionTitle
+        title="Ask the planner"
+        hint="It checks everyone's answers for you."
+        action={
+          MODEL_SWITCH_ENABLED ? (
+            <div role="radiogroup" aria-label="Model" className="flex shrink-0 border-2 border-ink text-[12px]">
+              {(Object.keys(PROVIDER_LABEL) as Provider[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={provider === p}
+                  onClick={() => setProvider(p)}
+                  className={`h-11 px-3 font-medium ${provider === p ? "bg-ink text-paper" : "text-muted"}`}
+                >
+                  {PROVIDER_LABEL[p]}
+                </button>
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
 
       {messages.length === 0 && (
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {SUGGESTIONS[isOrganiser ? "organiser" : "friend"].map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => send(s)}
-              className="rounded-full border border-white/15 px-3.5 py-2 text-left text-sm font-medium transition-colors hover:border-accent hover:text-accent"
-            >
+            <button key={s} type="button" onClick={() => send(s)} className="min-h-11 border-2 border-ink px-3 py-1.5 text-left text-[13px] hover:bg-ink/5">
               {s}
             </button>
           ))}
         </div>
       )}
 
-      <ol className="mt-5 space-y-3" aria-live="polite">
+      <ol className="mt-3" aria-live="polite">
         {messages.map((m) => (
-          <li key={m.id} className={m.role === "user" ? "flex justify-end" : ""}>
-            <div
-              className={
-                m.role === "user"
-                  ? "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-base text-on-accent"
-                  : "max-w-[92%] space-y-2 rounded-2xl rounded-bl-md bg-white/8 px-4 py-3 text-base"
-              }
-            >
+          <li key={m.id} className="border-b border-line py-3">
+            <p className="text-[12px] text-muted">{m.role === "user" ? "You asked" : "Planner"}</p>
+            <div className={m.role === "user" ? "font-hand text-[20px] leading-snug text-pen" : "mt-1 space-y-2 text-[15px] leading-[1.7]"}>
               {m.parts.map((part, i) => {
                 const key = `${m.id}-${i}`;
                 if (part.type === "text") {
@@ -132,41 +115,35 @@ export function PlanChat({ planId, isOrganiser, currency, locale }: { planId: st
                 if (part.type.startsWith("tool-")) {
                   const name = part.type.slice(5);
                   return (
-                    <span key={key} className="mr-1 inline-block rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-on-night">
-                      {TOOL_LABEL[name] ?? "Working"}
+                    <span key={key} className="mr-2 inline-block text-[12px] text-muted">
+                      [{TOOL_LABEL[name] ?? "Working"}]
                     </span>
                   );
                 }
                 return null;
               })}
               {m.role === "assistant" && !m.parts.some((p) => p.type === "text" || p.type.startsWith("tool-")) && (
-                <p className="text-sm text-on-night-muted">No reply. Try again{MODEL_SWITCH_ENABLED ? " or switch model" : ""}.</p>
+                <p className="text-[13px] text-muted">No reply. Try again{MODEL_SWITCH_ENABLED ? " or switch model" : ""}.</p>
               )}
               {MODEL_SWITCH_ENABLED && m.role === "assistant" && m.metadata && (
-                <p className="text-xs text-on-night-muted">
+                <p className="text-[11px] text-faint">
                   {PROVIDER_LABEL[m.metadata.provider]} · {m.metadata.modelId}
                 </p>
               )}
             </div>
           </li>
         ))}
-        {status === "submitted" && (
-          <li className="inline-flex gap-1 rounded-2xl bg-white/8 px-4 py-3" aria-label="Thinking">
-            <TypingDots dotClass="bg-on-night-muted" />
-          </li>
-        )}
+        {status === "submitted" && <li className="py-3 font-hand text-[18px] text-muted">thinking…</li>}
       </ol>
 
       {error && (
         <div className="mt-3">
-          <FormMessage
-            message={error.message === RATE_LIMITED_MESSAGE ? RATE_LIMITED_MESSAGE : "Couldn't reach the planner. Try again."}
-          />
+          <FormMessage message={error.message === RATE_LIMITED_MESSAGE ? RATE_LIMITED_MESSAGE : "Couldn't reach the planner. Try again."} />
         </div>
       )}
 
       <form
-        className="mt-5 flex gap-2 rounded-full bg-white/8 p-1.5"
+        className="mt-4 flex items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -178,13 +155,9 @@ export function PlanChat({ planId, isOrganiser, currency, locale }: { planId: st
           placeholder="Ask anything about this plan"
           maxLength={MAX_TEXT_CHARS}
           aria-label="Ask the planner"
-          className="min-w-0 flex-1 bg-transparent px-3 text-base text-on-night outline-none placeholder:text-on-night-faint"
+          className={`${inputClass} min-w-0 flex-1`}
         />
-        <button
-          type="submit"
-          disabled={busy || !input.trim()}
-          className="h-11 shrink-0 rounded-full bg-accent px-5 text-base font-semibold text-on-accent disabled:opacity-40"
-        >
+        <button type="submit" disabled={busy || !input.trim()} className={button("primary", "md")}>
           Send
         </button>
       </form>
@@ -221,7 +194,7 @@ function OptionDraftCard({ planId, currency, locale, draft }: { planId: string; 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="inline text-on-card-muted">{label}: </dt>
+      <dt className="inline text-muted">{label}: </dt>
       <dd className="inline">{children}</dd>
     </div>
   );
@@ -246,11 +219,11 @@ function ConfirmCard({
   const { pending, result, error, run } = useAction(() => router.refresh());
 
   return (
-    <div className="rounded-2xl bg-card p-4 text-sm text-on-card">
-      <p className="font-semibold">{title}</p>
+    <Sheet highlight className="text-[14px] leading-[1.6]">
+      <p className="font-head font-bold">{title}</p>
       {children}
       {result?.ok ? (
-        <p className="mt-3 font-semibold text-on-card-ok">✓ {doneLabel}</p>
+        <p className="mt-3 font-hand text-[20px] text-pen">✓ {doneLabel}</p>
       ) : (
         <button
           type="button"
@@ -261,7 +234,7 @@ function ConfirmCard({
           {pending ? pendingLabel : label}
         </button>
       )}
-      {error && <p className="mt-2 font-medium text-on-card-danger">{error}</p>}
-    </div>
+      {error && <p className="mt-2 font-medium text-red">{error}</p>}
+    </Sheet>
   );
 }

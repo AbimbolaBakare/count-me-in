@@ -10,22 +10,23 @@ import {
   isLocked,
   lockedDetails,
   openWindow,
+  registerGrid,
   summarizeConstraints,
   tallyVotes,
   todayIn,
 } from "@countmein/core";
 import { getDb, getPlanView } from "@countmein/db";
+import { button, PageHead, primaryButtonClass, Sheet, SheetTitle, StatusLabel } from "@/components/kit";
 import { PlanChat } from "@/components/PlanChat";
 import { BudgetSummary, NoGos } from "@/components/plan/AnswerSummary";
-import { BestDates } from "@/components/plan/BestDates";
 import { InviteCard } from "@/components/plan/InviteCard";
 import { LockedPlan } from "@/components/plan/LockedPlan";
 import { LockPlan } from "@/components/plan/LockPlan";
 import { Options } from "@/components/plan/Options";
-import { WhoIsIn } from "@/components/plan/WhoIsIn";
-import { formatRange, optionMeta, PLAN_TYPE_LABEL } from "@/lib/format";
-import { AvatarStack, button, Card, primaryButtonClass, ProgressBar, StatusPill, TypePill } from "@/components/kit";
+import { Tally } from "@/components/register/Tally";
 import { FormMessage } from "@/components/ui";
+import { formatRange, optionMeta, PLAN_TYPE_LABEL, startedBy } from "@/lib/format";
+import { RegisterSection } from "@/components/plan/RegisterSection";
 import { viewerLocale } from "@/lib/locale";
 import { currentParticipant } from "@/lib/session";
 
@@ -55,6 +56,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const names = new Map(participants.map((p) => [p.id, p.displayName]));
   const nameOf = (id: string) => names.get(id) ?? "Someone";
 
+  const organiser = participants.find((p) => p.isOrganiser)?.displayName ?? null;
   const answered = participants.filter((p) => p.responded).length;
   const meAnswered = participants.find((p) => p.id === myId)?.responded ?? false;
   const canAnswer = answerState(plan, today).kind === "open";
@@ -65,31 +67,28 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const canLock = isOrganiser && !closed && open !== null;
 
   return (
-    <section className="space-y-10">
-      <header>
-        <div className="flex flex-wrap gap-2">
-          <TypePill label={PLAN_TYPE_LABEL[plan.type]} />
-          <StatusPill status={plan.status} />
-        </div>
-        <h1 className="mt-4 font-display text-[44px] leading-[0.98] font-extrabold tracking-[-0.04em] text-balance">{plan.title}</h1>
-        <p className="mt-3 text-[17px] text-muted">
-          {formatRange(plan.dateWindowStart, plan.dateWindowEnd, locale)}
-          {plan.area && <> · {plan.area}</>}
-        </p>
-        <div className="mt-5 flex items-center gap-3">
-          <AvatarStack names={participants.map((p) => p.displayName)} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">
+    <section className="space-y-12">
+      <div>
+        <PageHead
+          number={plan.shareCode}
+          title={plan.title}
+          sub={startedBy(organiser, `${participants.length} in so far`, formatRange(plan.dateWindowStart, plan.dateWindowEnd, locale), plan.area)}
+        />
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <StatusLabel status={plan.status} type={PLAN_TYPE_LABEL[plan.type]} />
+          <span className="flex items-center gap-2 text-pen">
+            <Tally count={answered} height={18} label={`${answered} of ${participants.length} answered`} />
+            <span className="text-[12px] text-muted">
               {answered} of {participants.length} answered
-            </p>
-            <div className="mt-1.5">
-              <ProgressBar value={answered} total={participants.length} />
-            </div>
-          </div>
+            </span>
+          </span>
         </div>
-      </header>
-
-      {saved && <FormMessage tone="ok" message="Saved. You're in." />}
+        {saved && (
+          <div className="mt-4">
+            <FormMessage tone="ok" message="Saved. You're in." />
+          </div>
+        )}
+      </div>
 
       {locked && (
         <LockedPlan
@@ -97,32 +96,39 @@ export default async function PlanPage({ params, searchParams }: Props) {
           planTitle={plan.title}
           details={locked}
           currency={plan.currency}
-          names={participants.map((p) => p.displayName)}
+          names={participants.map((p) => (p.id === myId ? "you" : p.displayName))}
+          lockedBy={organiser}
+          lockedAt={plan.lockedAt}
+          timeZone={plan.timeZone}
           locale={locale}
         />
       )}
 
       {!myId && !closed && (
-        <Card highlight>
-          <p className="font-display text-[22px] font-extrabold tracking-tight">Want in?</p>
-          <p className="mt-1 text-[15px] text-muted">Say when you&apos;re free. About 30 seconds, no account.</p>
+        <Sheet highlight>
+          <SheetTitle>Want in?</SheetTitle>
+          <p className="mt-1 text-[14px] text-muted">Say when you&apos;re free. About 30 seconds, no account.</p>
           <Link href={`/join/${plan.shareCode}`} className={`${primaryButtonClass} mt-4`}>
             Count me in
           </Link>
-        </Card>
+        </Sheet>
       )}
 
       {myId && token && !meAnswered && canAnswer && (
-        <Card highlight>
-          <p className="font-display text-[22px] font-extrabold tracking-tight">Your turn</p>
-          <p className="mt-1 text-[15px] text-muted">Add your free days and budget so the plan can work for you too.</p>
+        <Sheet highlight>
+          <SheetTitle>Your turn</SheetTitle>
+          <p className="mt-1 text-[14px] text-muted">Tick your free days so the plan can work for you too.</p>
           <Link href={`/me/${token}`} className={`${primaryButtonClass} mt-4`}>
-            Add my answers
+            Tick my days
           </Link>
-        </Card>
+        </Sheet>
       )}
 
       {inviteFirst && <InviteCard title={plan.title} shareCode={plan.shareCode} prominent />}
+
+      {!closed && (
+        <RegisterSection grid={registerGrid(participants, answers, best)} names={names} myId={myId} windowOpen={open !== null} locale={locale} />
+      )}
 
       <Options
         plan={plan}
@@ -135,8 +141,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
         nameOf={nameOf}
         locale={locale}
       />
-
-      {!closed && <BestDates locale={locale} best={best} windowOpen={open !== null} responded={summary.responded} nameOf={nameOf} />}
 
       {canLock && open && (
         <LockPlan
@@ -158,8 +162,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
       )}
 
       {myId && <PlanChat planId={plan.id} isOrganiser={isOrganiser} currency={plan.currency} locale={locale} />}
-
-      <WhoIsIn participants={participants} myId={myId} />
 
       {isOrganiser && summary.budget && <BudgetSummary budget={summary.budget} currency={plan.currency} />}
 

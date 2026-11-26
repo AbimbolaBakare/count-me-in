@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { answerState, enumerateDates, formatAmount, PLAN_LOCKED_MESSAGE, PLAN_PASSED_MESSAGE, todayIn } from "@countmein/core";
-import { getDb, getParticipantByToken, getParticipantInPlan } from "@countmein/db";
+import {
+  answerState,
+  enumerateDates,
+  findCommonDates,
+  formatAmount,
+  openWindow,
+  PLAN_LOCKED_MESSAGE,
+  PLAN_PASSED_MESSAGE,
+  registerGrid,
+  spendTiers,
+  todayIn,
+  type SpendTier,
+} from "@countmein/core";
+import { findParticipantByToken, getDb, getParticipantInPlan, getPlanView } from "@countmein/db";
 import { ConstraintsForm } from "@/components/ConstraintsForm";
 import { CopyLink } from "@/components/CopyLink";
-import { Card, PageTitle } from "@/components/kit";
+import { PageHead, SectionTitle, Sheet } from "@/components/kit";
+import { RegisterSection } from "@/components/plan/RegisterSection";
+import { MarginNote } from "@/components/register/Marks";
 import { RememberMe } from "@/components/RememberMe";
-import { appUrl, formatRange } from "@/lib/format";
+import { appUrl, startedBy } from "@/lib/format";
 import { viewerLocale } from "@/lib/locale";
 import { getRememberedToken } from "@/lib/session";
 
@@ -22,66 +35,90 @@ type Props = {
   searchParams: Promise<{ new?: string }>;
 };
 
+const TIER_LABEL: Record<SpendTier, string> = { cheap: "Keep it cheap", middle: "Middle of the road", treat: "Treat ourselves" };
+
 export default async function MyAnswersPage({ params, searchParams }: Props) {
   const { linkToken } = await params;
   const { new: isNew } = await searchParams;
-  const found = await getParticipantByToken(getDb(), linkToken);
-  if (!found) notFound();
-  const { participant, plan, answers } = found;
-  const state = answerState(plan, todayIn(plan.timeZone));
-  const [rememberedToken, viewer] = await Promise.all([getRememberedToken(plan.id), viewerLocale()]);
-  const remembered =
-    rememberedToken && rememberedToken !== linkToken ? await getParticipantInPlan(getDb(), plan.id, rememberedToken) : undefined;
+  const db = getDb();
+  const [participant, viewer] = await Promise.all([findParticipantByToken(db, linkToken), viewerLocale()]);
+  if (!participant) notFound();
+  const [view, rememberedToken] = await Promise.all([getPlanView(db, participant.planId), getRememberedToken(participant.planId)]);
+  if (!view) notFound();
+  const { plan } = view;
+  const answers = view.answers.find((a) => a.participantId === participant.id);
+  const remembered = rememberedToken && rememberedToken !== linkToken ? await getParticipantInPlan(db, plan.id, rememberedToken) : undefined;
+
+  const today = todayIn(plan.timeZone);
+  const state = answerState(plan, today);
+  const open = openWindow(plan, today);
+  const best = open ? findCommonDates(view.answers, { window: open, limit: 5 }) : [];
+  const organiser = view.participants.find((p) => p.isOrganiser)?.displayName;
+  const answered = view.participants.filter((p) => p.responded).length;
 
   return (
-    <section className="space-y-8">
-      <Link href={`/plan/${plan.id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-text">
-        <span aria-hidden>←</span> {plan.title}
-      </Link>
+    <section>
+      <PageHead
+        back={{ href: `/plan/${plan.id}`, label: "Back to the plan", icon: "back" }}
+        number={plan.shareCode}
+        title={plan.title}
+        sub={startedBy(organiser, `${view.participants.length} in so far`)}
+      />
 
       {rememberedToken !== linkToken && (
-        <RememberMe linkToken={linkToken} name={participant.displayName} current={remembered?.displayName} />
+        <div className="mt-6">
+          <RememberMe linkToken={linkToken} name={participant.displayName} current={remembered?.displayName} />
+        </div>
       )}
 
       {isNew && participant.isOrganiser && (
-        <p className="rounded-2xl bg-ok-soft px-4 py-3 text-sm font-medium text-ok" role="status">
-          Plan created. Add your own answers first, then share the invite from the plan page.
-        </p>
+        <MarginNote className="mt-5">Plan made. Add your own answers first, then share the link.</MarginNote>
       )}
 
-      <PageTitle
-        eyebrow={plan.title}
-        title={`Hi ${participant.displayName}`}
-        sub={`The plan is sometime ${formatRange(plan.dateWindowStart, plan.dateWindowEnd, viewer.locale)}${plan.area ? ` around ${plan.area}` : ""}.`}
-      />
+      <div className="mt-8">
+        {state.kind === "open" ? (
+          <ConstraintsForm
+            key={answers ? [answers.availableDates.join(), answers.budgetMinor, answers.noGos.join(), answers.notes].join("|") : "new"}
+            viewer={viewer}
+            linkToken={linkToken}
+            currency={plan.currency}
+            dates={enumerateDates(state.window)}
+            answered={answered}
+            total={view.participants.length}
+            firstTime={!answers}
+            tiers={spendTiers(view.options.map((o) => o.costPerPersonMinor)).map((t) => ({
+              label: TIER_LABEL[t.tier],
+              amount: formatAmount(t.minor, plan.currency),
+            }))}
+            defaults={{
+              availableDates: answers?.availableDates ?? [],
+              budget: answers?.budgetMinor == null ? "" : formatAmount(answers.budgetMinor, plan.currency),
+              noGos: answers?.noGos.join(", ") ?? "",
+              notes: answers?.notes ?? "",
+            }}
+            register={
+              <RegisterSection
+                grid={registerGrid(view.participants, view.answers, best)}
+                names={new Map(view.participants.map((p) => [p.id, p.displayName]))}
+                myId={participant.id}
+                windowOpen={open !== null}
+                locale={viewer.locale}
+              />
+            }
+          />
+        ) : (
+          <Sheet>
+            <p>{state.kind === "locked" ? PLAN_LOCKED_MESSAGE : PLAN_PASSED_MESSAGE}</p>
+          </Sheet>
+        )}
+      </div>
 
-      {state.kind === "open" ? (
-        <ConstraintsForm
-          key={answers?.updatedAt.toISOString() ?? "new"}
-          viewer={viewer}
-          linkToken={linkToken}
-          currency={plan.currency}
-          dates={enumerateDates(state.window)}
-          defaults={{
-            availableDates: answers?.availableDates ?? [],
-            budget: answers?.budgetMinor == null ? "" : formatAmount(answers.budgetMinor, plan.currency),
-            noGos: answers?.noGos.join(", ") ?? "",
-            notes: answers?.notes ?? "",
-          }}
-        />
-      ) : (
-        <Card>
-          <p className="text-base">{state.kind === "locked" ? PLAN_LOCKED_MESSAGE : PLAN_PASSED_MESSAGE}</p>
-        </Card>
-      )}
-
-      <Card>
-        <p className="font-display text-[18px] font-bold">Your private link</p>
-        <p className="mt-0.5 text-sm text-muted">Save it to change your answers from another phone. Don&apos;t share it.</p>
+      <section className="mt-10">
+        <SectionTitle title="Your private link" hint="Save it to change your answers from another phone. Don't share it." />
         <div className="mt-4">
           <CopyLink url={appUrl(`/me/${linkToken}`)} label="Copy my link" />
         </div>
-      </Card>
+      </section>
     </section>
   );
 }

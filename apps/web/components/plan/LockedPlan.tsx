@@ -1,6 +1,7 @@
-import { formatOptionCost, type LockedDetails } from "@countmein/core";
-import { AvatarStack, button, Ticket } from "@/components/kit";
-import { appUrl, formatWhen } from "@/lib/format";
+import { formatOptionCost, todayIn, type LockedDetails } from "@countmein/core";
+import { button, NameList } from "@/components/kit";
+import { Stamp } from "@/components/register/Stamp";
+import { appUrl, formatColumn, formatDate, formatWhen } from "@/lib/format";
 
 export function LockedPlan({
   planId,
@@ -8,6 +9,9 @@ export function LockedPlan({
   details,
   currency,
   names,
+  lockedBy,
+  lockedAt,
+  timeZone,
   locale,
 }: {
   planId: string;
@@ -15,6 +19,9 @@ export function LockedPlan({
   details: LockedDetails;
   currency: string;
   names: string[];
+  lockedBy: string | null;
+  lockedAt: Date | null;
+  timeZone: string;
   locale: string;
 }) {
   const when = formatWhen(details.date, details.time, locale);
@@ -22,25 +29,39 @@ export function LockedPlan({
   const message = [`${planTitle} is locked in.`, details.optionTitle, when, details.place, cost, appUrl(`/plan/${planId}`)]
     .filter(Boolean)
     .join("\n");
+  const rows: [string, React.ReactNode][] = [
+    ["When", when],
+    ...(details.optionTitle ? [["What", details.optionTitle] as [string, React.ReactNode]] : []),
+    ...(details.place ? [["Where", details.place] as [string, React.ReactNode]] : []),
+    ["Who", <NameList key="who" names={names} />],
+    ...(cost ? [["Cost", cost] as [string, React.ReactNode]] : []),
+  ];
 
   return (
-    <section className="space-y-4">
-      <Ticket>
-        <p className="text-[12px] font-bold tracking-[0.16em] text-on-card-muted">PLAN LOCKED</p>
-        <h2 className="mt-2 font-display text-[34px] leading-[1.02] font-extrabold tracking-tight">{details.title}</h2>
-        <p className="mt-2 text-[16px] font-semibold">{when}</p>
-        {(details.place || cost) && <p className="mt-1 text-[15px] text-on-card-muted">{[details.place, cost].filter(Boolean).join(" · ")}</p>}
-        <div className="mt-5 flex items-center justify-between border-t-2 border-dashed border-on-card/20 pt-4">
-          <AvatarStack names={names} ring="border-card" />
-          <span className="text-[15px] font-semibold">{names.length} in</span>
-        </div>
-      </Ticket>
-      <div className="grid grid-cols-2 gap-2.5">
-        <a href={`/api/plans/${planId}/calendar`} className={button("secondary", "md")}>
-          Add to calendar
+    <section>
+      {(lockedBy || lockedAt) && (
+        <p className="text-[13px] text-muted">
+          Locked{lockedBy ? ` by ${lockedBy}` : ""}
+          {lockedAt ? ` · ${formatDate(todayIn(timeZone, lockedAt), locale)}` : ""}
+        </p>
+      )}
+      <div className="my-8 flex justify-center">
+        <Stamp top="Plan locked" big={formatColumn(details.date, locale)} small={`${names.length} in`} size={168} />
+      </div>
+      <dl className="border-t-2 border-ink">
+        {rows.map(([k, v]) => (
+          <div key={k} className="grid grid-cols-[96px_1fr] items-baseline gap-4 border-b border-line py-3">
+            <dt className="text-[13px] text-muted">{k}</dt>
+            <dd className="text-[16px] font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-8 space-y-3">
+        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} className={`${button("primary")} w-full`}>
+          Share to the group
         </a>
-        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} className={button("whatsapp", "md")}>
-          Share on WhatsApp
+        <a href={`/api/plans/${planId}/calendar`} className={`${button("secondary")} w-full`}>
+          Add to calendar
         </a>
       </div>
     </section>
