@@ -19,9 +19,9 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="block font-display text-[18px] font-bold tracking-tight">{label}</span>
-      {hint && <span className="mt-0.5 block text-sm text-muted">{hint}</span>}
-      <div className="mt-3">{children}</div>
+      <span className="block font-head text-[18px] font-bold tracking-tight">{label}</span>
+      {hint && <span className="mt-0.5 block text-[13px] text-muted">{hint}</span>}
+      <div className="mt-2">{children}</div>
       <FieldErrors errors={errors} />
     </label>
   );
@@ -29,7 +29,7 @@ export function Field({
 
 export function FieldErrors({ errors }: { errors?: string[] }) {
   return [...new Set(errors)].map((e) => (
-    <span key={e} className="mt-2 block text-sm font-medium text-danger" role="alert">
+    <span key={e} className="mt-2 block text-[14px] font-medium text-red" role="alert">
       {e}
     </span>
   ));
@@ -48,7 +48,7 @@ export function FormMessage({ message, tone = "danger" }: { message?: string | n
   if (!message) return null;
   return (
     <p
-      className={`rounded-2xl px-4 py-3 text-sm font-medium ${tone === "ok" ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"}`}
+      className={`border-l-4 py-1 pl-3 text-[15px] font-medium ${tone === "ok" ? "border-pen text-pen" : "border-red text-red"}`}
       role={tone === "ok" ? "status" : "alert"}
     >
       {message}
@@ -56,18 +56,34 @@ export function FormMessage({ message, tone = "danger" }: { message?: string | n
   );
 }
 
-export function MoneyInput({ name, currency, defaultValue, placeholder }: { name: string; currency: string; defaultValue?: string; placeholder?: string }) {
+export function MoneyInput({
+  name,
+  currency,
+  value,
+  defaultValue,
+  onChange,
+  placeholder,
+}: {
+  name: string;
+  currency: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  placeholder?: string;
+}) {
   const symbol = currencySymbol(currency);
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-muted">{symbol}</span>
+      <span className="pointer-events-none absolute top-1/2 left-0 -translate-y-1/2 text-[17px] font-medium text-muted">{symbol}</span>
       <input
         name={name}
         inputMode="decimal"
         placeholder={placeholder}
+        value={value}
         defaultValue={defaultValue}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         className={inputClass}
-        style={{ paddingLeft: `calc(26px + ${symbol.length}ch)` }}
+        style={{ paddingLeft: `calc(${symbol.length}ch + 10px)` }}
       />
     </div>
   );

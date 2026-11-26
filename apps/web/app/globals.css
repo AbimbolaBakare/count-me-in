@@ -3,117 +3,75 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #fbf5e9;
-  --surface: #f2eadb;
-  --panel: #ffffff;
-  --line: #e6dcc8;
-  --text: #1a1916;
-  --muted: #5e584d;
-  --faint: #6e685c;
-  --soft: #3f3a32;
-  --card: #ffffff;
-  --on-card: #1a1916;
-  --on-card-muted: #5e584d;
-  --night: #1a1916;
-  --on-night: #f3f0ea;
-  --on-night-muted: #ada79b;
-  --on-night-faint: #8a8478;
-  --on-avatar: #ffffff;
-  --ticket-shadow: 0 30px 60px -36px rgb(26 25 22 / 0.5);
-  --on-card-ok: #1f7a4d;
-  --on-card-danger: #b3261e;
-  --whatsapp: #25d366;
-  --on-whatsapp: #0b2e17;
-  --accent: #ffb627;
-  --accent-soft: #ffeccc;
-  --on-accent: #1c1405;
-  --link: #8a5a00;
-  --focus: #8a5a00;
-  --ok: #1f7a4d;
-  --ok-soft: #e1f2e8;
-  --danger: #b3261e;
-  --danger-soft: #fbe4e1;
-  --tolu: #b23a5a;
-  --kemi: #2e7d5b;
-  --dami: #5b4bc4;
-  --seun: #8a6a10;
+  --paper: #f4f1e8;
+  --rule: #ccd6e6;
+  --ink: #17172b;
+  --pen: #1f3a8a;
+  --muted: #55503f;
+  --faint: #6b6555;
+  --margin: #d9534f;
+  --red: #b8352a;
+  --marker: #ffb627;
+  --marker-opacity: 0.85;
+  --marker-blend: multiply;
+  --on-pen: #f4f1e8;
+  --on-marker: #17172b;
+  --card: #fbf9f2;
+  --line: #b9c3d6;
+  --rule-gap: 36px;
+  --margin-x: 20px;
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #11100e;
-  --surface: #1c1b18;
-  --panel: #1c1b18;
-  --line: #2b2924;
-  --text: #f3f0ea;
-  --muted: #ada79b;
-  --faint: #8a8478;
-  --soft: #cfc9bd;
-  --card: #f3f0ea;
-  --on-card: #1a1916;
-  --on-card-muted: #5e584d;
-  --night: #24221e;
-  --on-avatar: #1a1916;
-  --ticket-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8);
-  --accent-soft: #3a2c10;
-  --link: #ffb627;
-  --focus: #ffb627;
-  --ok: #7fd3a6;
-  --ok-soft: #15291e;
-  --danger: #f2b8b5;
-  --danger-soft: #3a1714;
-  --tolu: #f2a3b3;
-  --kemi: #9fd4bc;
-  --dami: #b9aef0;
-  --seun: #f5d38a;
+  --paper: #121829;
+  --rule: #20294a;
+  --ink: #ede8da;
+  --pen: #a9beff;
+  --muted: #b3ae9f;
+  --faint: #8f8b7c;
+  --margin: #e2665f;
+  --red: #ff8a7d;
+  --marker-opacity: 0.32;
+  --marker-blend: normal;
+  --on-pen: #121829;
+  --card: #182036;
+  --line: #2e3a5c;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --margin-x: 96px;
+  }
 }
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-panel: var(--panel);
-  --color-line: var(--line);
-  --color-text: var(--text);
+  --color-paper: var(--paper);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-pen: var(--pen);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
-  --color-soft: var(--soft);
+  --color-margin: var(--margin);
+  --color-red: var(--red);
+  --color-marker: var(--marker);
+  --color-on-pen: var(--on-pen);
+  --color-on-marker: var(--on-marker);
   --color-card: var(--card);
-  --color-on-card: var(--on-card);
-  --color-on-card-muted: var(--on-card-muted);
-  --color-night: var(--night);
-  --color-on-night: var(--on-night);
-  --color-on-night-muted: var(--on-night-muted);
-  --color-on-night-faint: var(--on-night-faint);
-  --color-on-avatar: var(--on-avatar);
-  --color-on-card-ok: var(--on-card-ok);
-  --color-on-card-danger: var(--on-card-danger);
-  --color-whatsapp: var(--whatsapp);
-  --color-on-whatsapp: var(--on-whatsapp);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-on-accent: var(--on-accent);
-  --color-link: var(--link);
-  --color-focus: var(--focus);
-  --color-ok: var(--ok);
-  --color-ok-soft: var(--ok-soft);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-tolu: var(--tolu);
-  --color-kemi: var(--kemi);
-  --color-dami: var(--dami);
-  --color-seun: var(--seun);
-  --shadow-ticket: var(--ticket-shadow);
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --color-line: var(--line);
+  --font-head: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-hand: var(--font-kalam), cursive;
 }
 
 @theme {
+  --radius-*: initial;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
   --text-sm: 14px;
   --text-sm--line-height: 20px;
   --text-base: 16px;
-  --text-base--line-height: 24px;
+  --text-base--line-height: 26px;
   --text-lg: 18px;
   --text-lg--line-height: 28px;
   --text-xl: 20px;
@@ -124,10 +82,6 @@
   --text-3xl--line-height: 34px;
   --text-4xl: 36px;
   --text-4xl--line-height: 40px;
-  --text-5xl: 48px;
-  --text-5xl--line-height: 50px;
-  --text-6xl: 60px;
-  --text-6xl--line-height: 60px;
 }
 
 html {
@@ -138,8 +92,27 @@ html {
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(var(--margin-x) - 1px),
+      var(--margin) calc(var(--margin-x) - 1px),
+      var(--margin) calc(var(--margin-x) + 1px),
+      transparent calc(var(--margin-x) + 1px)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--rule-gap) - 1px),
+      var(--rule) calc(var(--rule-gap) - 1px),
+      var(--rule) var(--rule-gap)
+    );
+  color: var(--ink);
+}
+
+body:has(.app-paper) {
+  --rule-gap: 32px;
 }
 
 /* 16px inputs stop iOS Safari zooming on focus. */
@@ -150,41 +123,59 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--pen);
   outline-offset: 2px;
 }
 
-.hl {
-  background: var(--accent);
-  color: var(--text);
-  border-radius: 16px;
-  padding: 0 0.12em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+.page {
+  padding-left: max(calc(var(--margin-x) + 20px), calc((100% - 1180px) / 2));
+  padding-right: max(20px, calc((100% - 1180px) / 2));
 }
 
-.dark .hl {
-  background: none;
-  color: var(--accent);
-  padding: 0;
+.app-page {
+  padding-left: max(calc(var(--margin-x) + 20px), calc((100% - 560px) / 2));
+  padding-right: max(20px, calc((100% - 560px) / 2));
 }
 
-.lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+.marker-bg {
+  position: relative;
+  isolation: isolate;
 }
 
-.lift:hover {
-  transform: translateY(-2px);
+.marker-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
 }
 
-.ticket {
-  transform: rotate(var(--tilt, 0deg));
-  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease;
+.marker-fill,
+.marker-bg::before {
+  background: var(--marker);
+  opacity: var(--marker-opacity);
+  mix-blend-mode: var(--marker-blend);
 }
 
-.ticket:hover {
-  transform: rotate(0deg) translateY(-6px);
-  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
+.strike {
+  background-image: linear-gradient(var(--red), var(--red));
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 100% 2px;
+}
+
+.tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.tick-draw path {
+  animation: tick-draw 0.35s ease-out both;
+}
+
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 @keyframes fade-up {
@@ -195,7 +186,13 @@ textarea {
 }
 
 .fade-up {
-  animation: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: fade-up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes strike-draw {
+  from {
+    background-size: 0 2px;
+  }
 }
 
 @supports (animation-timeline: view()) {
@@ -204,70 +201,52 @@ textarea {
     animation-timeline: view();
     animation-range: entry 0% cover 20%;
   }
+
+  .strike-scroll {
+    animation: strike-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 60% cover 50%;
+  }
 }
 
-.chat-loop > * {
+@keyframes loop-tick {
+  0%, 4% { stroke-dashoffset: 1; opacity: 1; }
+  9%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  93%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes loop-band {
+  0%, 40% { transform: scaleY(0); opacity: 1; }
+  44%, 88% { transform: scaleY(1); opacity: 1; }
+  93%, 100% { transform: scaleY(1); opacity: 0; }
+}
+
+@keyframes loop-stamp {
+  0%, 52% { opacity: 0; transform: scale(1.35) rotate(-8deg); }
+  55% { opacity: 1; transform: scale(0.94) rotate(-8deg); }
+  57%, 88% { opacity: 1; transform: scale(1) rotate(-8deg); }
+  93%, 100% { opacity: 0; transform: scale(1) rotate(-8deg); }
+}
+
+@keyframes loop-show {
+  0%, 60% { opacity: 0; }
+  61%, 88% { opacity: 1; }
+  93%, 100% { opacity: 0; }
+}
+
+.loop-tick path,
+.loop-band,
+.loop-stamp,
+.loop-show {
   animation-duration: 9s;
   animation-iteration-count: infinite;
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
   animation-fill-mode: both;
 }
 
-@keyframes chat-1 {
-  0%, 6.7% { opacity: 0; transform: translateY(8px) scale(0.92); }
-  10.5%, 88.9% { opacity: 1; transform: none; }
-  93%, 100% { opacity: 0; transform: none; }
-}
-@keyframes chat-2 {
-  0%, 13.3% { opacity: 0; transform: translateY(8px) scale(0.92); }
-  17.1%, 88.9% { opacity: 1; transform: none; }
-  93%, 100% { opacity: 0; transform: none; }
-}
-@keyframes chat-3 {
-  0%, 20% { opacity: 0; transform: translateY(8px) scale(0.92); }
-  23.8%, 88.9% { opacity: 1; transform: none; }
-  93%, 100% { opacity: 0; transform: none; }
-}
-@keyframes chat-4 {
-  0%, 26.7% { opacity: 0; transform: translateY(8px) scale(0.92); }
-  30.5%, 88.9% { opacity: 1; transform: none; }
-  93%, 100% { opacity: 0; transform: none; }
-}
-@keyframes chat-typing {
-  0%, 32.2% { opacity: 0; max-height: 0; }
-  34%, 38% { opacity: 1; max-height: 40px; }
-  40%, 100% { opacity: 0; max-height: 0; }
-}
-@keyframes chat-5 {
-  0%, 42.2% { opacity: 0; transform: translateY(8px) scale(0.92); }
-  46%, 88.9% { opacity: 1; transform: none; }
-  93%, 100% { opacity: 0; transform: none; }
-}
-@keyframes chat-card {
-  0%, 50% { opacity: 0; transform: translateY(24px) rotate(4deg); }
-  55%, 88.9% { opacity: 1; transform: rotate(-3deg); }
-  93%, 100% { opacity: 0; transform: rotate(-3deg); }
-}
-@keyframes typing-dot {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 1; }
-}
-
-.chat-1 { animation-name: chat-1; }
-.chat-2 { animation-name: chat-2; }
-.chat-3 { animation-name: chat-3; }
-.chat-4 { animation-name: chat-4; }
-.chat-5 { animation-name: chat-5; }
-.chat-card { animation-name: chat-card; }
-.chat-typing {
-  animation-name: chat-typing;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-}
-.typing-dot {
-  animation: typing-dot 1s ease-in-out infinite;
-}
+.loop-tick path { animation-name: loop-tick; animation-timing-function: ease-out; }
+.loop-band { animation-name: loop-band; transform-origin: top; animation-timing-function: ease-out; }
+.loop-stamp { animation-name: loop-stamp; animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1); }
+.loop-show { animation-name: loop-show; animation-timing-function: steps(1); }
 
 @media (prefers-reduced-motion: reduce) {
   *,

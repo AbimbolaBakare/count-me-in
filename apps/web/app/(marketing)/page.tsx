@@ -7,10 +7,11 @@ import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { Nav } from "@/components/landing/Nav";
 import { Plans } from "@/components/landing/Plans";
+import { OldChat } from "@/components/landing/OldChat";
 import { WithAI } from "@/components/landing/WithAI";
 
 const DESCRIPTION =
-  "Drop one link. Everyone says when they're free and what they can spend. You get a plan instead of 200 unread messages.";
+  "Drop one link. Everyone marks when they're free and what they can spend. You get a plan instead of 200 unread messages.";
 
 export const metadata: Metadata = {
   title: { absolute: "Count Me In: plans that leave the group chat" },
@@ -25,6 +26,7 @@ export default function LandingPage() {
       <Nav />
       <main>
         <Hero />
+        <OldChat />
         <HowItWorks />
         <Plans />
         <WithAI />

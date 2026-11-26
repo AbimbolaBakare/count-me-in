@@ -1,79 +1,69 @@
+import { Tally } from "@/components/register/Tally";
 import { H2, Section } from "./Section";
 
-type Ticket = {
-  kind: string;
-  title: string;
-  when: string;
-  what: string;
-  count: string;
-  note: string;
-  tone: string;
-  muted: string;
-  tilt: string;
-  offset: string;
-};
-
-const TICKETS: Ticket[] = [
-  {
-    kind: "HANGOUT",
-    title: "Game night",
-    when: "Fri · 7pm",
-    what: "Seun's place",
-    count: "5 in",
-    note: "Found the one evening all five were free.",
-    tone: "bg-card text-on-card",
-    muted: "text-on-card-muted",
-    tilt: "-2deg",
-    offset: "md:mt-0",
-  },
-  {
-    kind: "BIRTHDAY",
-    title: "Kemi's 30th",
-    when: "Sat · 8pm",
-    what: "Dinner",
-    count: "18 in",
-    note: "Bill split already worked out. Nobody's chasing anybody.",
-    tone: "bg-accent text-on-accent",
-    muted: "text-on-accent/75",
-    tilt: "1.5deg",
-    offset: "md:mt-16",
-  },
-  {
-    kind: "TRIP",
-    title: "Accra, 3 nights",
-    when: "Dec 12 to 15",
-    what: "Day-by-day plan",
-    count: "6 in",
-    note: "Costs split: ₵850 each.",
-    tone: "bg-night text-on-night",
-    muted: "text-on-night-muted",
-    tilt: "-1deg",
-    offset: "md:mt-6",
-  },
+const ROWS = [
+  { no: "012", plan: "Game night", when: "Fri · 7pm", where: "Dami's place, Lagos", in: 5, note: "Found the one evening all five were free." },
+  { no: "013", plan: "Kemi's 30th", when: "Sat · 8pm", where: "Dinner, London", in: 18, note: "Bill split already worked out. Nobody's chasing anybody." },
+  { no: "014", plan: "Lisbon, 3 nights", when: "Dec 12 to 15", where: "Alfama, Lisbon", in: 6, note: "Costs split six ways before anyone booked." },
 ];
 
 export function Plans() {
   return (
     <Section id="plans">
-      <H2 className="max-w-[18ch]">Game night on Friday or a week in Accra. Same link.</H2>
-      <ul className="mt-14 grid gap-8 md:grid-cols-3 md:gap-6">
-        {TICKETS.map((t) => (
-          <li
-            key={t.kind}
-            className={`ticket rounded-[28px] p-6 shadow-[0_18px_40px_-28px_rgb(0_0_0/0.4)] ${t.tone} ${t.offset}`}
-            style={{ "--tilt": t.tilt } as React.CSSProperties}
-          >
-            <p className={`text-[12px] font-bold tracking-[0.16em] ${t.muted}`}>{t.kind}</p>
-            <h3 className="mt-3 font-display text-[30px] leading-tight font-extrabold tracking-tight">{t.title}</h3>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-current/25 pt-4 text-[15px] font-semibold">
-              <span>{t.when}</span>
-              <span>{t.what}</span>
-              <span>{t.count}</span>
+      <H2 className="max-w-[22ch]">Game night on Friday or a long weekend in Lisbon. Same link.</H2>
+      <p className="mt-4 text-[15px] text-muted">A page from one group&apos;s register.</p>
+      <ol className="mt-8 border-t-2 border-ink md:hidden">
+        {ROWS.map((r) => (
+          <li key={r.no} className="border-b border-line py-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="font-head text-[18px] font-bold">
+                <span className="mr-2 font-mono text-[13px] font-normal text-muted">{r.no}</span>
+                {r.plan}
+              </h3>
+              <span className="flex shrink-0 items-center gap-1.5 text-pen">
+                <Tally count={Math.min(r.in, 10)} height={16} label={`${r.in} in`} />
+                <span className="font-hand text-[17px]">{r.in}</span>
+              </span>
             </div>
-            <p className={`mt-4 text-[15px] leading-[1.5] ${t.muted}`}>{t.note}</p>
+            <p className="mt-1 text-[13px] text-muted">
+              {r.when} · {r.where}
+            </p>
+            <p className="mt-1 font-hand text-[17px] leading-snug text-pen">{r.note}</p>
           </li>
         ))}
-      </ul>
+      </ol>
+      <div className="mt-10 hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[760px] border-collapse text-left text-[14px]">
+          <thead>
+            <tr className="border-b-2 border-ink text-[12px] tracking-wide text-muted uppercase">
+              {["No.", "Plan", "When", "Where", "In", "Note"].map((h) => (
+                <th key={h} scope="col" className="py-2 pr-4 font-medium">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((r) => (
+              <tr key={r.no} className="border-b border-line align-top">
+                <td className="py-3 pr-4 text-muted">{r.no}</td>
+                <th scope="row" className="py-3 pr-4 font-head text-[17px] font-bold">
+                  {r.plan}
+                </th>
+                <td className="py-3 pr-4 whitespace-nowrap">{r.when}</td>
+                <td className="py-3 pr-4">{r.where}</td>
+                <td className="py-3 pr-4 text-pen">
+                  <span className="flex items-center gap-2">
+                    <Tally count={Math.min(r.in, 10)} height={18} label={`${r.in} in`} />
+                    <span className="font-hand text-[18px]">{r.in}</span>
+                  </span>
+                </td>
+                <td className="py-3 font-hand text-[17px] leading-snug text-pen">{r.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Section>
   );
 }
