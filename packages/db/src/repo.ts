@@ -8,13 +8,16 @@ import {
   type OptionInput,
   type ParticipantConstraints,
   type PlanStatus,
+  type ShareRow,
 } from "@countmein/core";
 import type { Db } from "./client";
-import { constraints, groups, options, participants, plans, rateLimits, votes } from "./schema";
+import { constraints, groups, options, participants, plans, rateLimits, shares, votes } from "./schema";
 
 export type PlanRow = typeof plans.$inferSelect;
 export type ParticipantRow = typeof participants.$inferSelect;
 export type OptionRow = typeof options.$inferSelect;
+
+const shareColumns = { participantId: shares.participantId, amountMinor: shares.amountMinor, paidAt: shares.paidAt };
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type Guarded<T> =
@@ -35,6 +38,7 @@ export async function createPlan(db: Db, input: CreatePlanInput) {
         timeZone: input.timeZone,
         dateWindowStart: input.dateWindowStart,
         dateWindowEnd: input.dateWindowEnd,
+        answersCloseOn: input.answersCloseOn,
         shareCode: generateShareCode(),
       })
       .returning();
@@ -140,8 +144,8 @@ export async function upsertConstraints(
   });
 }
 
-export async function getPlanView(db: Db, planId: string) {
-  const [plan, people, rows, optionRows, voteRows] = await Promise.all([
+export async function getPlanView(db: Db, planId: string, { withShares = true } = {}) {
+  const [plan, people, rows, optionRows, voteRows, shareRows] = await Promise.all([
     getPlanById(db, planId),
     db.query.participants.findMany({
       where: eq(participants.planId, planId),
@@ -154,6 +158,7 @@ export async function getPlanView(db: Db, planId: string) {
       .from(votes)
       .innerJoin(options, eq(options.id, votes.optionId))
       .where(eq(options.planId, planId)),
+    withShares ? db.select(shareColumns).from(shares).where(eq(shares.planId, planId)) : Promise.resolve([] as ShareRow[]),
   ]);
   if (!plan) return undefined;
   const answers: (ParticipantConstraints & { notes: string })[] = rows.map((r) => ({
@@ -182,6 +187,7 @@ export async function getPlanView(db: Db, planId: string) {
       costPerPersonMinor: o.costPerPersonMinor,
     })),
     votes: voteRows,
+    shares: shareRows,
   };
 }
 
@@ -295,6 +301,71 @@ export async function finalisePlan(
 
 export async function getOption(db: Db, planId: string, optionId: string) {
   return db.query.options.findFirst({ where: and(eq(options.id, optionId), eq(options.planId, planId)) });
+}
+
+export async function setDeadline(
+  db: Db,
+  planId: string,
+  check: (plan: PlanRow) => Guarded<string | null>,
+): Promise<Guarded<null>> {
+  return db.transaction(async (tx) => {
+    const plan = await selectPlanForWrite(tx, planId, "update");
+    if (!plan) return { ok: false, message: "Plan not found." };
+    const checked = check(plan);
+    if (!checked.ok) return checked;
+    await tx.update(plans).set({ answersCloseOn: checked.value }).where(eq(plans.id, planId));
+    return { ok: true, value: null };
+  });
+}
+
+export async function saveSplit(
+  db: Db,
+  planId: string,
+  check: (plan: PlanRow, participantIds: string[], existing: ShareRow[]) => Guarded<{ collectorId: string; shares: ShareRow[] }>,
+): Promise<Guarded<null>> {
+  return db.transaction(async (tx) => {
+    const plan = await selectPlanForWrite(tx, planId, "update");
+    if (!plan) return { ok: false, message: "Plan not found." };
+    const rows = await tx
+      .select({ id: participants.id, amountMinor: shares.amountMinor, paidAt: shares.paidAt })
+      .from(participants)
+      .leftJoin(shares, and(eq(shares.planId, planId), eq(shares.participantId, participants.id)))
+      .where(eq(participants.planId, planId))
+      .orderBy(asc(participants.createdAt));
+    const existing: ShareRow[] = rows.flatMap((r) => (r.amountMinor === null ? [] : [{ participantId: r.id, amountMinor: r.amountMinor, paidAt: r.paidAt }]));
+    const checked = check(
+      plan,
+      rows.map((r) => r.id),
+      existing,
+    );
+    if (!checked.ok) return checked;
+    await tx.delete(shares).where(eq(shares.planId, planId));
+    await tx.insert(shares).values(checked.value.shares.map((s) => ({ planId, ...s })));
+    await tx.update(plans).set({ splitCollectorId: checked.value.collectorId }).where(eq(plans.id, planId));
+    return { ok: true, value: null };
+  });
+}
+
+export async function setPaid(
+  db: Db,
+  planId: string,
+  participantId: string,
+  paid: boolean,
+  check: (plan: PlanRow) => string | null,
+): Promise<Guarded<null>> {
+  return db.transaction(async (tx) => {
+    const plan = await selectPlanForWrite(tx, planId, "share");
+    if (!plan) return { ok: false, message: "Plan not found." };
+    const error = check(plan);
+    if (error) return { ok: false, message: error };
+    const updated = await tx
+      .update(shares)
+      .set({ paidAt: paid ? sql`now()` : null })
+      .where(and(eq(shares.planId, planId), eq(shares.participantId, participantId)))
+      .returning({ participantId: shares.participantId });
+    if (updated.length === 0) return { ok: false, message: "There's no share to mark yet." };
+    return { ok: true, value: null };
+  });
 }
 
 export async function hitRateLimit(db: Db, key: string, windowStart: Date): Promise<number> {

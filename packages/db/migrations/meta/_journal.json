@@ -50,6 +50,13 @@
       "when": 1795431099059,
       "tag": "0006_plan_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795655218111,
+      "tag": "0007_deadlines_and_splits",
+      "breakpoints": true
     }
   ]
 }

@@ -47,6 +47,8 @@ export const plans = pgTable(
     lockedTime: text("locked_time"),
     lockedOptionId: uuid("locked_option_id"),
     lockedAt: timestamp("locked_at", { withTimezone: true }),
+    answersCloseOn: date("answers_close_on", { mode: "string" }),
+    splitCollectorId: uuid("split_collector_id"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -153,6 +155,22 @@ export const itineraryItems = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("itinerary_items_plan_id_idx").on(t.planId)],
+).enableRLS();
+
+export const shares = pgTable(
+  "shares",
+  {
+    planId: uuid("plan_id").notNull().references(() => plans.id, { onDelete: "cascade" }),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    amountMinor: money("amount_minor").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.planId, t.participantId] }),
+    check("shares_amount_check", sql`${t.amountMinor} >= 0`),
+  ],
 ).enableRLS();
 
 export const rateLimits = pgTable(
