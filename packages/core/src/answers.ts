@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { answerState, PLAN_LOCKED_MESSAGE, PLAN_PASSED_MESSAGE, validateAvailableDates, type DatedPlan } from "./plan";
+import { ANSWERS_CLOSED_MESSAGE, answerState, PLAN_LOCKED_MESSAGE, PLAN_PASSED_MESSAGE, validateAvailableDates, type DatedPlan } from "./plan";
 import { constraintsInput, type ConstraintsInput } from "./schemas";
 import type { IsoDate, MinorUnits } from "./types";
 
@@ -10,6 +10,7 @@ export type AnswersCheck =
 export function checkAnswers(input: unknown, plan: DatedPlan, today: IsoDate): AnswersCheck {
   const state = answerState(plan, today);
   if (state.kind === "locked") return { ok: false, message: PLAN_LOCKED_MESSAGE };
+  if (state.kind === "closed") return { ok: false, message: ANSWERS_CLOSED_MESSAGE };
 
   const parsed = constraintsInput.safeParse(input);
   if (!parsed.success) {

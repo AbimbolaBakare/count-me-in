@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { formatMoney } from "./money";
-import { answerState, PLAN_LOCKED_MESSAGE, PLAN_PASSED_MESSAGE, validateAvailableDates, type DatedPlan } from "./plan";
+import { openWindow, PLAN_LOCKED_MESSAGE, PLAN_PASSED_MESSAGE, validateAvailableDates, type DatedPlan } from "./plan";
 import { isoDateSchema } from "./schemas";
 import type { CurrencyCode, IsoDate, MinorUnits, PlanStatus } from "./types";
 
@@ -69,8 +69,8 @@ export function checkOption(
 
   const { date } = parsed.data;
   if (date) {
-    const state = answerState(plan, today);
-    const error = state.kind === "open" ? validateAvailableDates([date], state.window) : PLAN_PASSED_MESSAGE;
+    const window = openWindow(plan, today);
+    const error = window ? validateAvailableDates([date], window) : PLAN_PASSED_MESSAGE;
     if (error) return { ok: false, message: error, fieldErrors: { date: [error] } };
   }
   return { ok: true, option: parsed.data };

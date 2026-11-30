@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EARLIEST_TIME_ZONE, isIsoDate, isTimeZone, todayIn } from "./dates";
+import { validateDeadline } from "./deadline";
 import { isCurrencyCode } from "./money";
 import { uniqueIgnoringCase, validateDateWindow } from "./plan";
 import { PLAN_TYPES } from "./types";
@@ -18,6 +19,7 @@ export const createPlanInput = z
     organiserName: displayName,
     currency: z.string().trim().toUpperCase().refine(isCurrencyCode, "Pick a currency."),
     timeZone: z.preprocess((v) => v || undefined, z.string().refine(isTimeZone, "Unknown time zone.").optional()),
+    answersCloseOn: z.preprocess((v) => v || null, isoDateSchema.nullable()).default(null),
   })
   .superRefine((v, ctx) => {
     const error = validateDateWindow({ start: v.dateWindowStart, end: v.dateWindowEnd });
@@ -26,6 +28,8 @@ export const createPlanInput = z
     if (v.dateWindowStart < todayIn(zone)) {
       ctx.addIssue({ code: "custom", path: ["dateWindowStart"], message: "Start from today or later." });
     }
+    const deadlineError = v.answersCloseOn ? validateDeadline(v.answersCloseOn, v.dateWindowEnd, todayIn(zone)) : null;
+    if (deadlineError) ctx.addIssue({ code: "custom", path: ["answersCloseOn"], message: deadlineError });
   })
   .transform((v) => ({ ...v, timeZone: v.timeZone ?? "UTC" }));
 export type CreatePlanInput = z.infer<typeof createPlanInput>;

@@ -195,7 +195,7 @@ describe("rateWindowStart", () => {
 describe("answerState", () => {
   const plan = { status: "collecting" as const, dateWindowStart: "2026-12-05", dateWindowEnd: "2026-12-20" };
   it("is open with the remaining window, passed after the end, locked when locked", () => {
-    expect(answerState(plan, "2026-12-10")).toEqual({ kind: "open", window: { start: "2026-12-10", end: "2026-12-20" } });
+    expect(answerState(plan, "2026-12-10")).toEqual({ kind: "open", window: { start: "2026-12-10", end: "2026-12-20" }, closesOn: null });
     expect(answerState(plan, "2026-12-21")).toEqual({ kind: "passed" });
     expect(answerState({ ...plan, status: "locked" }, "2026-12-10")).toEqual({ kind: "locked" });
   });

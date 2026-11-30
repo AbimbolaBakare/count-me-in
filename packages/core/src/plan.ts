@@ -88,9 +88,16 @@ export interface DatedPlan {
   status: PlanStatus;
   dateWindowStart: IsoDate;
   dateWindowEnd: IsoDate;
+  answersCloseOn?: IsoDate | null;
 }
 
-export type AnswerState = { kind: "locked" } | { kind: "passed" } | { kind: "open"; window: DateWindow };
+export type AnswerState =
+  | { kind: "locked" }
+  | { kind: "passed" }
+  | { kind: "closed"; on: IsoDate }
+  | { kind: "open"; window: DateWindow; closesOn: IsoDate | null };
+
+export const ANSWERS_CLOSED_MESSAGE = "Answers for this plan have closed.";
 
 export function openWindow(plan: Omit<DatedPlan, "status">, today: IsoDate): DateWindow | null {
   return remainingWindow({ start: plan.dateWindowStart, end: plan.dateWindowEnd }, today);
@@ -98,8 +105,10 @@ export function openWindow(plan: Omit<DatedPlan, "status">, today: IsoDate): Dat
 
 export function answerState(plan: DatedPlan, today: IsoDate): AnswerState {
   if (!canEditConstraints(plan.status)) return { kind: "locked" };
+  const closesOn = plan.answersCloseOn ?? null;
+  if (closesOn && today > closesOn) return { kind: "closed", on: closesOn };
   const window = openWindow(plan, today);
-  return window ? { kind: "open", window } : { kind: "passed" };
+  return window ? { kind: "open", window, closesOn } : { kind: "passed" };
 }
 
 export function validateAvailableDates(dates: readonly string[], window: DateWindow): string | null {

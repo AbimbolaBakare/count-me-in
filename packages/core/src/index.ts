@@ -12,3 +12,5 @@ export * from "./answers";
 export * from "./options";
 export * from "./lock";
 export * from "./ics";
+export * from "./deadline";
+export * from "./split";
