@@ -95,3 +95,47 @@ export function StickyBar({ children }: { children: React.ReactNode }) {
 export function NameList({ names, className = "" }: { names: string[]; className?: string }) {
   return <p className={`font-hand text-[20px] leading-snug text-pen ${className}`}>{names.join(", ")}</p>;
 }
+
+export function ReviewCard({
+  eyebrow,
+  title,
+  sub,
+  children,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  sub?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Sheet highlight>
+      <p className="text-[12px] font-medium tracking-[0.12em] text-muted uppercase">{eyebrow}</p>
+      <p className="mt-2 font-head text-[24px] leading-tight font-extrabold">{title}</p>
+      {sub && <div className="mt-1 text-[15px]">{sub}</div>}
+      {children}
+    </Sheet>
+  );
+}
+
+export function RadioTiles<T extends string>({
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  name: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-3">
+      {options.map((o) => (
+        <label key={o.value} className="cursor-pointer">
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="peer sr-only" />
+          <span className={`grid h-14 place-items-center text-[14px] ${checkTileClass}`}>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}

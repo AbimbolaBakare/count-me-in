@@ -46,3 +46,13 @@ export function Tally({
     </svg>
   );
 }
+
+export function TallyCount({ count, total, noun }: { count: number; total: number; noun: string }) {
+  const label = `${count} of ${total} ${noun}`;
+  return (
+    <span className="flex items-center gap-2 text-pen">
+      <Tally count={count} height={18} label={label} />
+      <span className="text-[12px] whitespace-nowrap text-muted">{label}</span>
+    </span>
+  );
+}

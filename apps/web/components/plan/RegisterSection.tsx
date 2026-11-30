@@ -1,4 +1,4 @@
-import { PLAN_PASSED_MESSAGE, type RegisterGrid } from "@countmein/core";
+import { PLAN_PASSED_MESSAGE, type AnswerState, type RegisterGrid } from "@countmein/core";
 import { SectionTitle } from "@/components/kit";
 import { Register } from "@/components/register/Register";
 import { formatColumn } from "@/lib/format";
@@ -7,19 +7,19 @@ export function RegisterSection({
   grid,
   names,
   myId,
-  windowOpen,
+  answers,
   locale,
 }: {
   grid: RegisterGrid;
   names: Map<string, string>;
   myId?: string;
-  windowOpen: boolean;
+  answers: AnswerState["kind"];
   locale: string;
 }) {
   const withMonth = new Set(grid.dates.map((d) => d.slice(0, 7))).size > 1;
   const label = (d: string) => formatColumn(d, locale, withMonth);
   const responded = grid.rows.filter((r) => r.responded).length;
-  const hint = !windowOpen ? PLAN_PASSED_MESSAGE : grid.dates.length === 0 ? "Dates show up here as people answer." : undefined;
+  const hint = answers === "passed" ? PLAN_PASSED_MESSAGE : grid.dates.length === 0 ? "Dates show up here as people answer." : undefined;
 
   return (
     <section>
@@ -32,7 +32,7 @@ export function RegisterSection({
           id: r.participantId,
           name: r.participantId === myId ? "You" : (names.get(r.participantId) ?? "Someone"),
           me: r.participantId === myId,
-          note: r.responded ? undefined : "waiting",
+          note: r.responded ? undefined : answers === "closed" ? "no answer" : "waiting",
           cells: r.free.map((f) => (!r.responded ? "blank" : f ? "yes" : "no")),
         }))}
       />

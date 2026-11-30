@@ -36,7 +36,7 @@ export function VoteButton({
             setError(null);
             setOptimistic(next);
             const r = await voteAction(planId, optionId, next);
-            if (!r.ok) setError(r.message);
+            if (!r.ok) startTransition(() => setError(r.message));
           })
         }
         className={`flex h-11 min-w-24 items-center justify-center gap-1.5 px-3 font-head text-[15px] font-bold transition disabled:opacity-50 ${

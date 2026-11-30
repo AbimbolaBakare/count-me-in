@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { checkLock, LOCK_ORGANISER_ONLY, todayIn } from "@countmein/core";
 import { finalisePlan, getDb } from "@countmein/db";
 import { overLimit } from "../rate-limit";
@@ -17,6 +17,6 @@ export async function lockPlanAction(planId: string, input: unknown): Promise<Ac
     return checked.ok ? { ok: true, value: checked.lock } : checked;
   });
   if (!locked.ok) return locked;
-  revalidatePath(`/plan/${planId}`);
+  refresh();
   return { ok: true, message: "Locked." };
 }

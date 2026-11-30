@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { lockPlanAction } from "@/lib/actions/lock";
 import { formatDayLabel, formatWhen } from "@/lib/format";
-import { button, inputClass, selectClass, Sheet, SheetTitle } from "../kit";
+import { button, inputClass, ReviewCard, selectClass, Sheet, SheetTitle } from "../kit";
 import { Box } from "../register/Box";
 import { MarginNote } from "../register/Marks";
 import { FormMessage, useAction } from "../ui";
@@ -54,11 +54,16 @@ export function LockPlan({
 
   if (step === "review") {
     return (
-      <Sheet highlight>
-        <p className="text-[12px] font-medium tracking-[0.12em] text-muted uppercase">Check before you lock</p>
-        <p className="mt-2 font-head text-[26px] leading-tight font-extrabold">{choice?.title ?? planTitle}</p>
-        <p className="mt-1 text-[16px] font-medium">{formatWhen(date, time || null, locale)}</p>
-        {choice?.detail && <p className="mt-1 text-[15px] text-muted">{choice.detail}</p>}
+      <ReviewCard
+        eyebrow="Check before you lock"
+        title={choice?.title ?? planTitle}
+        sub={
+          <>
+            <p className="font-medium">{formatWhen(date, time || null, locale)}</p>
+            {choice?.detail && <p className="text-muted">{choice.detail}</p>}
+          </>
+        }
+      >
         <ul className="mt-4 space-y-1 text-[14px]">
           <li>— Everyone sees this as the final plan.</li>
           <li>— Answers and votes close.</li>
@@ -78,7 +83,7 @@ export function LockPlan({
             Back
           </button>
         </div>
-      </Sheet>
+      </ReviewCard>
     );
   }
 

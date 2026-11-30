@@ -38,7 +38,7 @@ export function Options({
   nameOf: (id: string) => string;
   locale: string;
 }) {
-  if (tallies.length === 0 && !isOrganiser) return null;
+  if (tallies.length === 0 && (!isOrganiser || plan.status === "locked")) return null;
   const canRemove = optionsBlocker(plan, { isOrganiser }) === null;
 
   return (

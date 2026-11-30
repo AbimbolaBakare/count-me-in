@@ -1,4 +1,4 @@
-import { formatOptionCost, todayIn, type LockedDetails } from "@countmein/core";
+import { formatMoney, formatOptionCost, todayIn, type LockedDetails, type MinorUnits } from "@countmein/core";
 import { button, NameList } from "@/components/kit";
 import { Stamp } from "@/components/register/Stamp";
 import { appUrl, formatColumn, formatDate, formatWhen } from "@/lib/format";
@@ -13,6 +13,7 @@ export function LockedPlan({
   lockedAt,
   timeZone,
   locale,
+  share,
 }: {
   planId: string;
   planTitle: string;
@@ -23,6 +24,7 @@ export function LockedPlan({
   lockedAt: Date | null;
   timeZone: string;
   locale: string;
+  share?: { amountMinor: MinorUnits; paid: boolean; collector: string | null } | null;
 }) {
   const when = formatWhen(details.date, details.time, locale);
   const cost = formatOptionCost(details.costMinor, currency);
@@ -35,6 +37,7 @@ export function LockedPlan({
     ...(details.place ? [["Where", details.place] as [string, React.ReactNode]] : []),
     ["Who", <NameList key="who" names={names} />],
     ...(cost ? [["Cost", cost] as [string, React.ReactNode]] : []),
+    ...(share ? [["Your share", shareText(share, currency)] as [string, React.ReactNode]] : []),
   ];
 
   return (
@@ -66,4 +69,10 @@ export function LockedPlan({
       </div>
     </section>
   );
+}
+
+function shareText(share: { amountMinor: MinorUnits; paid: boolean; collector: string | null }, currency: string): string {
+  const amount = formatMoney(share.amountMinor, currency);
+  if (share.paid) return `${amount} · paid ✓`;
+  return share.collector ? `${amount} · pay ${share.collector}` : `${amount} · you're collecting`;
 }

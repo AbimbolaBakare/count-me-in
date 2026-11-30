@@ -2,7 +2,6 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { PlanUIMessage, Provider } from "@countmein/agent";
 import { formatMoney, formatOptionCost, type ConstraintsInput, type OptionInput } from "@countmein/core";
@@ -17,6 +16,7 @@ import { FormMessage, useAction } from "./ui";
 const SUGGESTIONS = {
   organiser: ["Which day works best?", "Who hasn't answered?", "Suggest a few options for the vote"],
   friend: ["Which day works best?", "I'm free every Saturday, no clubs", "What's winning the vote?"],
+  locked: ["When and where is it?", "What's my share?", "Who still needs to pay?"],
 };
 
 const TOOL_LABEL: Record<string, string> = {
@@ -30,7 +30,19 @@ const TOOL_LABEL: Record<string, string> = {
 
 const PROVIDER_LABEL: Record<Provider, string> = { anthropic: "Claude", google: "Gemini" };
 
-export function PlanChat({ planId, isOrganiser, currency, locale }: { planId: string; isOrganiser: boolean; currency: string; locale: string }) {
+export function PlanChat({
+  planId,
+  isOrganiser,
+  locked,
+  currency,
+  locale,
+}: {
+  planId: string;
+  isOrganiser: boolean;
+  locked: boolean;
+  currency: string;
+  locale: string;
+}) {
   const [input, setInput] = useState("");
   const [provider, setProvider] = useState<Provider>("anthropic");
   const transport = useMemo(
@@ -80,7 +92,7 @@ export function PlanChat({ planId, isOrganiser, currency, locale }: { planId: st
 
       {messages.length === 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {SUGGESTIONS[isOrganiser ? "organiser" : "friend"].map((s) => (
+          {SUGGESTIONS[locked ? "locked" : isOrganiser ? "organiser" : "friend"].map((s) => (
             <button key={s} type="button" onClick={() => send(s)} className="min-h-11 border-2 border-ink px-3 py-1.5 text-left text-[13px] hover:bg-ink/5">
               {s}
             </button>
@@ -215,8 +227,7 @@ function ConfirmCard({
   doneLabel: string;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const { pending, result, error, run } = useAction(() => router.refresh());
+  const { pending, result, error, run } = useAction();
 
   return (
     <Sheet highlight className="text-[14px] leading-[1.6]">

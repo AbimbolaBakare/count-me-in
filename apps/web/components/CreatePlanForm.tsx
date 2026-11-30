@@ -6,7 +6,7 @@ import { createPlanAction } from "@/lib/actions/plans";
 import type { FormState } from "@/lib/actions/form";
 import { guessCurrency, type CurrencyOption } from "@/lib/currency";
 import { PLAN_TYPE_BLURB, PLAN_TYPE_LABEL } from "@/lib/format";
-import { checkTileClass, inputClass, selectClass, StickyBar } from "./kit";
+import { inputClass, RadioTiles, selectClass, StickyBar } from "./kit";
 import { Box } from "./register/Box";
 import { MarginNote } from "./register/Marks";
 import { Field, FieldErrors, FormMessage, SubmitButton } from "./ui";
@@ -14,10 +14,15 @@ import { Field, FieldErrors, FormMessage, SubmitButton } from "./ui";
 const noSubscribe = () => () => {};
 
 const PRESETS = [
-  { id: "this-weekend", label: "This weekend" },
-  { id: "next-weekend", label: "Next weekend" },
-  { id: "two-weeks", label: "Next 2 weeks" },
-  { id: "pick", label: "Pick dates" },
+  { value: "this-weekend", label: "This weekend" },
+  { value: "next-weekend", label: "Next weekend" },
+  { value: "two-weeks", label: "Next 2 weeks" },
+  { value: "pick", label: "Pick dates" },
+] as const;
+
+const DEADLINE_CHOICES = [
+  { value: "lock", label: "When I lock it" },
+  { value: "pick", label: "Pick a day" },
 ] as const;
 type Preset = DatePreset | "pick";
 
@@ -31,6 +36,7 @@ export function CreatePlanForm({ earliest, currencies }: { earliest: string; cur
   const currency = useSyncExternalStore(noSubscribe, guessCurrency, () => "");
   const today = useSyncExternalStore(noSubscribe, browserToday, () => "");
   const [preset, setPreset] = useState<Preset>(v.dateWindowStart ? "pick" : "next-weekend");
+  const [deadline, setDeadline] = useState(!!v.answersCloseOn);
   const range = preset === "pick" || !today ? null : presetWindow(preset, today);
 
   return (
@@ -72,16 +78,7 @@ export function CreatePlanForm({ earliest, currencies }: { earliest: string; cur
 
       <fieldset>
         <legend className="font-head text-[18px] font-bold">Which days could work?</legend>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {PRESETS.map((p) => (
-            <label key={p.id} className="cursor-pointer">
-              <input type="radio" name="preset" checked={preset === p.id} onChange={() => setPreset(p.id)} className="peer sr-only" />
-              <span className={`grid h-14 place-items-center text-[14px] ${checkTileClass}`}>
-                {p.label}
-              </span>
-            </label>
-          ))}
-        </div>
+        <RadioTiles name="preset" options={PRESETS} value={preset} onChange={setPreset} />
         {preset === "pick" && (
           <div className="mt-5 grid grid-cols-2 gap-4">
             <label>
@@ -95,7 +92,24 @@ export function CreatePlanForm({ earliest, currencies }: { earliest: string; cur
           </div>
         )}
         <FieldErrors errors={[...(e.dateWindowStart ?? []), ...(e.dateWindowEnd ?? [])]} />
-        <MarginNote className="mt-5">Answers stay open until you lock the plan.</MarginNote>
+      </fieldset>
+
+      <fieldset>
+        <legend className="font-head text-[18px] font-bold">When do answers close?</legend>
+        <RadioTiles
+          name="deadline"
+          options={DEADLINE_CHOICES}
+          value={deadline ? "pick" : "lock"}
+          onChange={(v) => setDeadline(v === "pick")}
+        />
+        {deadline && (
+          <label className="mt-5 block">
+            <span className="block text-[13px] text-muted">Answers close at the end of</span>
+            <input type="date" name="answersCloseOn" defaultValue={v.answersCloseOn} required min={earliest} max={range?.end} className={inputClass} />
+          </label>
+        )}
+        <FieldErrors errors={e.answersCloseOn} />
+        <MarginNote className="mt-5">You can change it later.</MarginNote>
       </fieldset>
 
       <div className="grid gap-9 sm:grid-cols-2 sm:gap-5">

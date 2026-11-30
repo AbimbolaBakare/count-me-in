@@ -28,7 +28,8 @@ function dateParts(date: IsoDate, locale: string, options: Intl.DateTimeFormatOp
 
 export function formatColumn(date: IsoDate, locale: string, withMonth = false): string {
   const get = dateParts(date, locale, { weekday: "short", day: "numeric", ...(withMonth ? { month: "short" } : {}) });
-  return [get("weekday"), get("day"), withMonth ? get("month") : ""].filter(Boolean).join(" ");
+  const day = `${get("weekday")} ${get("day")}`;
+  return withMonth ? `${day}\n${get("month")}` : day;
 }
 
 export function startedBy(organiser: string | null | undefined, ...details: (string | null | undefined | false)[]): string {
@@ -92,6 +93,6 @@ export function appUrl(path: string): string {
 
 export const PLAN_TYPE_BLURB: Record<PlanType, string> = {
   hangout: "An evening or a day out",
-  birthday: "Someone's big day",
-  trip: "A few days away",
+  birthday: "With a bill split",
+  trip: "Deposits and a cost split",
 };

@@ -6,6 +6,7 @@ import {
   findCommonDates,
   formatAmount,
   openWindow,
+  ANSWERS_CLOSED_MESSAGE,
   PLAN_LOCKED_MESSAGE,
   PLAN_PASSED_MESSAGE,
   registerGrid,
@@ -20,7 +21,7 @@ import { PageHead, SectionTitle, Sheet } from "@/components/kit";
 import { RegisterSection } from "@/components/plan/RegisterSection";
 import { MarginNote } from "@/components/register/Marks";
 import { RememberMe } from "@/components/RememberMe";
-import { appUrl, startedBy } from "@/lib/format";
+import { appUrl, formatDate, startedBy } from "@/lib/format";
 import { viewerLocale } from "@/lib/locale";
 import { getRememberedToken } from "@/lib/session";
 
@@ -43,7 +44,7 @@ export default async function MyAnswersPage({ params, searchParams }: Props) {
   const db = getDb();
   const [participant, viewer] = await Promise.all([findParticipantByToken(db, linkToken), viewerLocale()]);
   if (!participant) notFound();
-  const [view, rememberedToken] = await Promise.all([getPlanView(db, participant.planId), getRememberedToken(participant.planId)]);
+  const [view, rememberedToken] = await Promise.all([getPlanView(db, participant.planId, { withShares: false }), getRememberedToken(participant.planId)]);
   if (!view) notFound();
   const { plan } = view;
   const answers = view.answers.find((a) => a.participantId === participant.id);
@@ -75,6 +76,10 @@ export default async function MyAnswersPage({ params, searchParams }: Props) {
         <MarginNote className="mt-5">Plan made. Add your own answers first, then share the link.</MarginNote>
       )}
 
+      {state.kind === "open" && state.closesOn && (
+        <MarginNote className="mt-5">Answers close {formatDate(state.closesOn, viewer.locale)}.</MarginNote>
+      )}
+
       <div className="mt-8">
         {state.kind === "open" ? (
           <ConstraintsForm
@@ -101,14 +106,14 @@ export default async function MyAnswersPage({ params, searchParams }: Props) {
                 grid={registerGrid(view.participants, view.answers, best)}
                 names={new Map(view.participants.map((p) => [p.id, p.displayName]))}
                 myId={participant.id}
-                windowOpen={open !== null}
+                answers={state.kind}
                 locale={viewer.locale}
               />
             }
           />
         ) : (
           <Sheet>
-            <p>{state.kind === "locked" ? PLAN_LOCKED_MESSAGE : PLAN_PASSED_MESSAGE}</p>
+            <p>{state.kind === "locked" ? PLAN_LOCKED_MESSAGE : state.kind === "closed" ? ANSWERS_CLOSED_MESSAGE : PLAN_PASSED_MESSAGE}</p>
           </Sheet>
         )}
       </div>

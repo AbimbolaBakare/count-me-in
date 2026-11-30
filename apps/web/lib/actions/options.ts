@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import {
   checkOption,
   optionsBlocker,
@@ -41,7 +41,7 @@ async function saveOption(planId: string, toInput: (currency: string) => unknown
   );
   if (!saved.ok) return { ok: false, ...(saved.fieldErrors ? withFieldErrors(saved.fieldErrors) : { message: saved.message }) };
 
-  revalidatePath(`/plan/${planId}`);
+  refresh();
   return { ok: true, message: "Added." };
 }
 
@@ -68,7 +68,7 @@ export async function removeOptionAction(planId: string, optionId: string): Prom
 
   const removed = await removeOption(getDb(), planId, optionId, (plan) => optionsBlocker(plan, viewer), statusAfterOptionsChange);
   if (!removed.ok) return removed;
-  revalidatePath(`/plan/${planId}`);
+  refresh();
   return { ok: true, message: "Removed." };
 }
 
@@ -82,6 +82,6 @@ export async function voteAction(planId: string, optionId: string, on: boolean):
     voteBlocker(plan, option, todayIn(plan.timeZone), on),
   );
   if (!voted.ok) return voted;
-  revalidatePath(`/plan/${planId}`);
+  refresh();
   return { ok: true, message: on ? "Voted." : "Vote removed." };
 }

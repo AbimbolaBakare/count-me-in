@@ -95,8 +95,10 @@ export function useAction(onSuccess?: () => void) {
   const run = (action: () => Promise<ActionResult>) =>
     startTransition(async () => {
       const r = await action();
-      setResult(r);
-      if (r.ok) onSuccess?.();
+      startTransition(() => {
+        setResult(r);
+        if (r.ok) onSuccess?.();
+      });
     });
   return { pending, result, error: result && !result.ok ? result.message : null, run };
 }

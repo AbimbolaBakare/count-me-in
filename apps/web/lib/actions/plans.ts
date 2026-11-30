@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { canJoin, createPlanInput, joinPlanInput, PLAN_CLOSED_MESSAGE } from "@countmein/core";
+import { answerState, canJoin, createPlanInput, joinPlanInput, PLAN_CLOSED_MESSAGE, todayIn } from "@countmein/core";
 import { createPlan, getDb, getPlanByShareCode, joinPlan } from "@countmein/db";
 import { clientIp, overLimit } from "../rate-limit";
 import { rememberParticipant } from "../session";
@@ -25,6 +25,7 @@ async function create(form: FormData): Promise<FormState> {
     organiserName: text(form, "organiserName"),
     currency: text(form, "currency"),
     timeZone: text(form, "timeZone"),
+    answersCloseOn: text(form, "answersCloseOn"),
   });
   if (!parsed.success) return fromZod(parsed.error);
   if (await overLimit("createPerIp", await clientIp())) return { message: TOO_MANY };
@@ -50,5 +51,5 @@ async function join(form: FormData): Promise<FormState> {
   const joined = await joinPlan(db, plan.id, parsed.data.displayName, (p) => (canJoin(p.status) ? null : PLAN_CLOSED_MESSAGE));
   if (!joined.ok) return { message: joined.message };
   await rememberParticipant(plan.id, joined.value.linkToken);
-  redirect(`/me/${joined.value.linkToken}`);
+  redirect(answerState(plan, todayIn(plan.timeZone)).kind === "closed" ? `/plan/${plan.id}` : `/me/${joined.value.linkToken}`);
 }

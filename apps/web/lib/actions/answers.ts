@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkAnswers, parseMoney, parseNoGos, todayIn, type ConstraintsInput } from "@countmein/core";
 import { getDb, getParticipantByToken, upsertConstraints, type Guarded, type PlanRow } from "@countmein/db";
@@ -22,7 +22,7 @@ export async function saveDraftAnswersAction(planId: string, draft: unknown): Pr
 
   const saved = await upsertConstraints(getDb(), planId, me.participant.id, answersFor(draft));
   if (!saved.ok) return { ok: false, message: saved.message };
-  revalidatePath(`/plan/${planId}`);
+  refresh();
   return { ok: true, message: "Saved." };
 }
 
@@ -36,7 +36,7 @@ export async function rememberMeAction(linkToken: unknown, replace: unknown): Pr
     return { ok: false, message: "This phone is already saved as someone else in this plan." };
   }
   await rememberParticipant(found.plan.id, linkToken);
-  revalidatePath(`/me/${linkToken}`);
+  refresh();
   return { ok: true, message: "Saved on this phone." };
 }
 

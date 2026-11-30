@@ -4,7 +4,7 @@ import { H2, Section } from "./Section";
 const ROWS = [
   { no: "012", plan: "Game night", when: "Fri · 7pm", where: "Dami's place, Lagos", in: 5, note: "Found the one evening all five were free." },
   { no: "013", plan: "Kemi's 30th", when: "Sat · 8pm", where: "Dinner, London", in: 18, note: "Bill split already worked out. Nobody's chasing anybody." },
-  { no: "014", plan: "Lisbon, 3 nights", when: "Dec 12 to 15", where: "Alfama, Lisbon", in: 6, note: "Costs split six ways before anyone booked." },
+  { no: "014", plan: "Lisbon, 3 nights", when: "Dec 12 to 15", where: "Alfama, Lisbon", in: 6, note: "Deposits tracked: 4 of 6 paid." },
 ];
 
 export function Plans() {

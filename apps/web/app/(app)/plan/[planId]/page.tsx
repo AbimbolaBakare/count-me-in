@@ -11,6 +11,7 @@ import {
   lockedDetails,
   openWindow,
   registerGrid,
+  splitSummary,
   summarizeConstraints,
   tallyVotes,
   todayIn,
@@ -25,8 +26,10 @@ import { LockPlan } from "@/components/plan/LockPlan";
 import { Options } from "@/components/plan/Options";
 import { Tally } from "@/components/register/Tally";
 import { FormMessage } from "@/components/ui";
-import { formatRange, optionMeta, PLAN_TYPE_LABEL, startedBy } from "@/lib/format";
+import { formatDate, formatRange, optionMeta, PLAN_TYPE_LABEL, startedBy } from "@/lib/format";
 import { RegisterSection } from "@/components/plan/RegisterSection";
+import { Deadline } from "@/components/plan/Deadline";
+import { SplitSection } from "@/components/plan/SplitSection";
 import { viewerLocale } from "@/lib/locale";
 import { currentParticipant } from "@/lib/session";
 
@@ -59,7 +62,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const organiser = participants.find((p) => p.isOrganiser)?.displayName ?? null;
   const answered = participants.filter((p) => p.responded).length;
   const meAnswered = participants.find((p) => p.id === myId)?.responded ?? false;
-  const canAnswer = answerState(plan, today).kind === "open";
+  const state = answerState(plan, today);
+  const canAnswer = state.kind === "open";
+  const split = splitSummary(view.shares, plan.splitCollectorId, myId);
   const tallies = tallyVotes(view.options, view.votes);
   const locked = lockedDetails(plan, view.options);
   const closed = isLocked(plan);
@@ -83,6 +88,19 @@ export default async function PlanPage({ params, searchParams }: Props) {
             </span>
           </span>
         </div>
+        {!closed && (
+          <div className="mt-1">
+            <Deadline
+              planId={plan.id}
+              closesOn={plan.answersCloseOn}
+              label={plan.answersCloseOn ? formatDate(plan.answersCloseOn, locale) : null}
+              closed={state.kind === "closed"}
+              canChange={isOrganiser}
+              min={today}
+              max={plan.dateWindowEnd}
+            />
+          </div>
+        )}
         {saved && (
           <div className="mt-4">
             <FormMessage tone="ok" message="Saved. You're in." />
@@ -101,6 +119,24 @@ export default async function PlanPage({ params, searchParams }: Props) {
           lockedAt={plan.lockedAt}
           timeZone={plan.timeZone}
           locale={locale}
+          share={
+            split?.mine
+              ? { ...split.mine, collector: split.viewerCollects ? null : (names.get(split.collectorId ?? "") ?? organiser ?? "the organiser") }
+              : null
+          }
+        />
+      )}
+
+      {closed && (
+        <SplitSection
+          planId={plan.id}
+          currency={plan.currency}
+          people={participants}
+          names={names}
+          shares={view.shares}
+          split={split}
+          viewer={me ? { participantId: me.participant.id, isOrganiser } : undefined}
+          suggestedEachMinor={locked?.costMinor ?? null}
         />
       )}
 
@@ -127,7 +163,13 @@ export default async function PlanPage({ params, searchParams }: Props) {
       {inviteFirst && <InviteCard title={plan.title} shareCode={plan.shareCode} prominent />}
 
       {!closed && (
-        <RegisterSection grid={registerGrid(participants, answers, best)} names={names} myId={myId} windowOpen={open !== null} locale={locale} />
+        <RegisterSection
+          grid={registerGrid(participants, answers, best)}
+          names={names}
+          myId={myId}
+          answers={state.kind}
+          locale={locale}
+        />
       )}
 
       <Options
@@ -161,7 +203,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
         />
       )}
 
-      {myId && <PlanChat planId={plan.id} isOrganiser={isOrganiser} currency={plan.currency} locale={locale} />}
+      {myId && <PlanChat planId={plan.id} isOrganiser={isOrganiser} locked={closed} currency={plan.currency} locale={locale} />}
 
       {isOrganiser && summary.budget && <BudgetSummary budget={summary.budget} currency={plan.currency} />}
 

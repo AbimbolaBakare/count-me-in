@@ -38,7 +38,7 @@ export function Register({
               Name
             </th>
             {columns.map((c, i) => (
-              <th key={i} scope="col" className={`relative px-1 py-2 text-center text-[11px] font-medium whitespace-nowrap sm:px-3 sm:text-[13px] ${i === highlight ? "font-bold" : "text-muted"}`}>
+              <th key={i} scope="col" className={`relative px-1 py-2 text-center text-[11px] leading-tight font-medium whitespace-pre-line sm:px-3 sm:text-[13px] ${i === highlight ? "font-bold" : "text-muted"}`}>
                 {c}
               </th>
             ))}
