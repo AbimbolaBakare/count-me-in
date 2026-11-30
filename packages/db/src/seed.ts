@@ -7,14 +7,20 @@ import { addDays, generateLinkToken, generateShareCode, todayIn, type PlanType }
 import config from "../drizzle.config";
 import * as schema from "./schema";
 
-const { constraints, groups, options, participants, plans, votes } = schema;
+const { constraints, groups, options, participants, plans, shares, votes } = schema;
 
 const DEMO_FILE = resolve(import.meta.dirname, "../../../apps/web/e2e/.demo.json");
+
+interface DemoEntry {
+  id: string;
+  tokens: Record<string, string>;
+}
 
 function previousIds(): string[] {
   if (!existsSync(DEMO_FILE)) return [];
   try {
-    return Object.values(JSON.parse(readFileSync(DEMO_FILE, "utf8")) as Record<string, string>);
+    const saved = JSON.parse(readFileSync(DEMO_FILE, "utf8")) as Record<string, string | DemoEntry>;
+    return Object.values(saved).map((v) => (typeof v === "string" ? v : v.id));
   } catch {
     return [];
   }
@@ -38,6 +44,8 @@ interface DemoPlan {
   people: Person[];
   options: { title: string; day: number | null; venue: string; cost: number | null; voters: string[] }[];
   lock?: { option: number; time: string };
+  closesIn?: number;
+  split?: { collector: string; eachMinor: number; paid: string[] };
 }
 
 const DEMO: DemoPlan[] = [
@@ -49,6 +57,7 @@ const DEMO: DemoPlan[] = [
     currency: "NGN",
     timeZone: "Africa/Lagos",
     window: [2, 12],
+    closesIn: 2,
     people: [
       { name: "Tolu", free: [2, 4, 5, 9], budget: 2_000_000 },
       { name: "Maya", free: [4, 5, 11], budget: 1_200_000, noGos: ["clubs"] },
@@ -63,6 +72,7 @@ const DEMO: DemoPlan[] = [
   },
   {
     key: "london",
+    closesIn: -1,
     type: "birthday",
     title: "Maya's 30th",
     area: "London",
@@ -95,6 +105,7 @@ const DEMO: DemoPlan[] = [
     ],
     options: [{ title: "Flat in Alfama", day: 20, venue: "Alfama, Lisbon", cost: 32_000, voters: ["Jonas", "Tolu", "Maya", "Femi"] }],
     lock: { option: 0, time: "11:00" },
+    split: { collector: "Maya", eachMinor: 32_000, paid: ["Jonas", "Maya", "Tolu", "Femi"] },
   },
 ];
 
@@ -112,7 +123,7 @@ async function seed() {
   const existing = stale.length ? await db.select({ groupId: plans.groupId }).from(plans).where(inArray(plans.id, stale)) : [];
   if (existing.length) await db.delete(groups).where(inArray(groups.id, existing.map((e) => e.groupId)));
 
-  const created: Record<string, string> = {};
+  const created: Record<string, DemoEntry> = {};
   for (const demo of DEMO) {
     const today = todayIn(demo.timeZone);
     const day = (n: number) => addDays(today, n);
@@ -136,15 +147,17 @@ async function seed() {
         lockedDate: lockedOption?.day != null ? day(lockedOption.day) : null,
         lockedTime: demo.lock?.time ?? null,
         lockedAt: demo.lock ? new Date() : null,
+        answersCloseOn: demo.closesIn === undefined ? null : day(demo.closesIn),
         })
         .returning();
       const planId = plan!.id;
-      created[demo.key] = planId;
+
       const people = await tx
         .insert(participants)
         .values(demo.people.map((p, i) => ({ planId, displayName: p.name, linkToken: generateLinkToken(), isOrganiser: i === 0 })))
         .returning();
       const idOf = new Map(people.map((p) => [p.displayName, p.id]));
+      created[demo.key] = { id: planId, tokens: Object.fromEntries(people.map((p) => [p.displayName, p.linkToken])) };
       const answered = demo.people.filter((p) => p.free);
       if (answered.length) {
         await tx.insert(constraints).values(
@@ -173,6 +186,14 @@ async function seed() {
       if (voteRows.length) await tx.insert(votes).values(voteRows);
       if (demo.lock) {
         await tx.update(plans).set({ lockedOptionId: optionRows[demo.lock.option]!.id }).where(eq(plans.id, planId));
+      }
+
+      if (demo.split) {
+        const { collector, eachMinor, paid } = demo.split;
+        await tx.insert(shares).values(
+          people.map((p) => ({ planId, participantId: p.id, amountMinor: eachMinor, paidAt: paid.includes(p.displayName) ? new Date() : null })),
+        );
+        await tx.update(plans).set({ splitCollectorId: idOf.get(collector)! }).where(eq(plans.id, planId));
       }
 
       const organiser = people.find((p) => p.isOrganiser)!;

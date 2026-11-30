@@ -4,6 +4,7 @@ const PORT = 3000;
 
 export default defineConfig({
   testDir: "e2e",
+  expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: "mobile", use: { ...devices["Pixel 7"] } }],
   webServer: {

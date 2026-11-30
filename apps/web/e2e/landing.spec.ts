@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const demoFile = resolve(import.meta.dirname, ".demo.json");
-const demo: Partial<Record<"lagos" | "london" | "lisbon", string>> = existsSync(demoFile) ? JSON.parse(readFileSync(demoFile, "utf8")) : {};
+type DemoFile = Partial<Record<"lagos" | "london" | "lisbon", { id: string }>>;
+const saved: DemoFile = existsSync(demoFile) ? JSON.parse(readFileSync(demoFile, "utf8")) : {};
+const demo = { lagos: saved.lagos?.id, london: saved.london?.id, lisbon: saved.lisbon?.id };
 const NEEDS_SEED = "Run `pnpm db:seed --yes-this-db` first to create the demo plans.";
 
 test("landing loads with one h1", async ({ page }) => {
@@ -44,4 +46,13 @@ test("no page scrolls sideways on a phone while animations run", async ({ page }
       await page.waitForTimeout(800);
     }
   }
+});
+
+test("the locked plan shows the cost split", async ({ page }) => {
+  test.skip(!demo.lisbon, NEEDS_SEED);
+  await page.goto(`/plan/${demo.lisbon}`);
+  await expect(page.getByRole("heading", { name: "Who's paid" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^\d of 6 paid$/ })).toBeVisible();
+  await expect(page.getByText("not yet")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /I've paid|Mark paid/ })).toHaveCount(0);
 });
