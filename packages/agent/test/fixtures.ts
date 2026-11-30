@@ -22,6 +22,8 @@ export function birthdayContext(viewer: "organiser" | "friend" = "organiser"): P
       lockedDate: null,
       lockedTime: null,
       lockedOptionId: null,
+      answersCloseOn: null,
+      splitCollectorId: null,
     },
     participants,
     answers: [
@@ -30,6 +32,7 @@ export function birthdayContext(viewer: "organiser" | "friend" = "organiser"): P
       { participantId: "p3", availableDates: ["2026-12-05", "2026-12-12"], budgetMinor: null, noGos: [] },
     ],
     options: [],
+    shares: [],
     viewer: {
       participantId: me.id,
       displayName: me.displayName,

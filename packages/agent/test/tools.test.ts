@@ -205,6 +205,7 @@ describe("buildPlanContext", () => {
     answers: ctx.answers.map((a) => ({ ...a, notes: a.participantId === "p2" ? "Vegetarian" : "" })),
     options: [],
     votes: [],
+    shares: [],
   };
 
   it("hides other people's budgets from a friend and fills in their own answers", () => {
@@ -232,6 +233,7 @@ describe("options", () => {
       participants: ctx.participants,
       answers: ctx.answers.map((a) => ({ ...a, notes: "" })),
       options: [option("o1", "Rooftop dinner"), option("o2", "Beach day")],
+      shares: [],
       votes: [
         { optionId: "o2", participantId: "p1" },
         { optionId: "o2", participantId: "p2" },
@@ -264,5 +266,49 @@ describe("options", () => {
       draft: { title: "Karaoke", description: "", date: "2026-12-19", venue: null, costPerPersonMinor: 1_500_000 },
     });
     expect(await run(tools.propose_option, { title: "Karaoke", date: "2026-12-25" })).toMatchObject({ ok: false });
+  });
+});
+
+describe("deadlines and splits in the prompt", () => {
+  it("says when answers close, or that they have closed", () => {
+    const ctx = birthdayContext();
+    ctx.plan.answersCloseOn = "2026-11-25";
+    expect(buildInstructions(ctx)).toContain("Answers close at the end of 2026-11-25.");
+    ctx.today = "2026-11-26";
+    expect(buildInstructions(ctx)).toContain("Answers closed on 2026-11-25");
+  });
+
+  it("gives the viewer their own share and who to pay", () => {
+    const ctx = birthdayContext("friend");
+    ctx.plan.splitCollectorId = "p1";
+    ctx.shares = [
+      { participantId: "p1", amountMinor: 1_000_000, paidAt: new Date() },
+      { participantId: "p2", amountMinor: 1_000_000, paidAt: null },
+    ];
+    const out = buildInstructions(ctx);
+    expect(out).toContain("Cost split: pay Tobi; 1 of 2 have paid. Paid: Tobi. Not paid yet: Ada.");
+    expect(out).toMatch(/Their share is ₦10,000, not paid yet\./);
+  });
+});
+
+describe("collector and closed answers", () => {
+  it("tells the collector they're collecting instead of to pay themselves", () => {
+    const ctx = birthdayContext();
+    ctx.plan.splitCollectorId = "p1";
+    ctx.shares = [
+      { participantId: "p1", amountMinor: 1_000_000, paidAt: null },
+      { participantId: "p2", amountMinor: 1_000_000, paidAt: new Date() },
+    ];
+    const out = buildInstructions(ctx);
+    expect(out).toContain("the viewer is collecting the money");
+    expect(out).not.toContain("pay Tobi");
+  });
+
+  it("stops offering answer drafts once answers have closed", () => {
+    const ctx = birthdayContext("friend");
+    ctx.plan.answersCloseOn = "2026-11-19";
+    expect(activePlanTools(ctx)).not.toContain("propose_my_answers");
+    ctx.plan.answersCloseOn = "2026-11-20";
+    expect(activePlanTools(ctx)).toContain("propose_my_answers");
   });
 });

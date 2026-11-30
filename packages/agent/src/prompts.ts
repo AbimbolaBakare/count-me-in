@@ -1,4 +1,4 @@
-import { currencyDigits, formatMoney, lockedDetails } from "@countmein/core";
+import { answerState, currencyDigits, formatMoney, lockedDetails, splitSummary } from "@countmein/core";
 import type { PlanContext } from "./context";
 
 // Update "What the app can do today" whenever a new feature is added.
@@ -22,7 +22,9 @@ What the app can do today:
 - The plan page shows "The register so far" (who is free on the best dates), the options vote, and no-gos. The organiser also sees the budget range.
 - The organiser adds options (a name, and optionally a date, place and cost per person) in the "Options" section of the plan page. Everyone votes by tapping "Vote" on every option they'd be happy with, and can tap again to take a vote back. The organiser can remove an option.
 - The organiser locks the plan with "Lock the plan" at the bottom of the plan page: they pick the winning option or a date, add a time if they like, then confirm. After that answers and votes are closed, and everyone sees the final plan with "Share to the group" and "Add to calendar" buttons.
-- Not built yet: answer deadlines, itineraries, splitting costs. If asked, say it isn't in the app yet and suggest telling the group in the WhatsApp chat for now. Never describe buttons or menus that aren't listed here.
+- The organiser can set a day answers close (when creating the plan, or with "Change" next to it on the plan page). After that day nobody can change their answers, but voting stays open until the plan is locked.
+- After locking, the organiser can split the cost ("Split the cost" on the plan page): a total split evenly or an amount each, and who collects the money. Everyone sees their share and who to pay, and taps "I've paid" once they have; the collector or organiser can mark anyone as paid. The app doesn't move money.
+- Not built yet: itineraries, reminders. If asked, say it isn't in the app yet and suggest telling the group in the WhatsApp chat for now. Never describe buttons or menus that aren't listed here.
 
 Style: short and warm, like a helpful friend in a group chat. Plain text only: no markdown, no asterisks, no headings. For a list, put each item on its own line starting with "• ".`;
 
@@ -34,13 +36,35 @@ export function buildInstructions(ctx: PlanContext): string {
 Plan: "${data(ctx.plan.title)}" (${ctx.plan.type}), status ${ctx.plan.status}.
 Window: ${ctx.plan.dateWindowStart} to ${ctx.plan.dateWindowEnd}.${ctx.plan.area ? `\nArea: ${data(ctx.plan.area)}.` : ""}
 Currency: ${ctx.plan.currency}. Write amounts like ${formatMoney(15_000 * 10 ** currencyDigits(ctx.plan.currency), ctx.plan.currency)}.
-Time zone: ${ctx.plan.timeZone}. Today there: ${ctx.today}.${lockedLine(ctx)}
+Time zone: ${ctx.plan.timeZone}. Today there: ${ctx.today}.${deadlineLine(ctx)}${lockedLine(ctx)}${splitLine(ctx)}
 You are talking to ${data(ctx.viewer.displayName)}, ${role}.
 ${savedAnswers(ctx)}
 </plan_data>`;
 }
 
 const data = (text: string) => text.replace(/[<>]/g, "");
+
+function deadlineLine(ctx: PlanContext): string {
+  const on = ctx.plan.answersCloseOn;
+  if (!on) return "";
+  return answerState(ctx.plan, ctx.today).kind === "closed"
+    ? `\nAnswers closed on ${on}; nobody can change them now.`
+    : `\nAnswers close at the end of ${on}.`;
+}
+
+function splitLine(ctx: PlanContext): string {
+  const split = splitSummary(ctx.shares, ctx.plan.splitCollectorId, ctx.viewer.participantId);
+  if (!split) return "";
+  const nameOf = (id: string | null) => data(ctx.participants.find((p) => p.id === id)?.displayName ?? "the organiser");
+  const list = (ids: string[]) => ids.map(nameOf).join(", ") || "nobody";
+  const who = split.viewerCollects ? "the viewer is collecting the money" : `pay ${nameOf(split.collectorId)}`;
+  let share = "";
+  if (split.mine) {
+    const status = split.viewerCollects ? " (they're collecting, so they keep it)" : split.mine.paid ? ", already paid" : ", not paid yet";
+    share = ` Their share is ${formatMoney(split.mine.amountMinor, ctx.plan.currency)}${status}.`;
+  }
+  return `\nCost split: ${who}; ${split.paidCount} of ${split.count} have paid. Paid: ${list(split.paidIds)}. Not paid yet: ${list(split.unpaidIds)}.${share}`;
+}
 
 function lockedLine(ctx: PlanContext): string {
   const locked = lockedDetails(ctx.plan, ctx.options.map((t) => t.option));

@@ -4,8 +4,10 @@ import {
   checkBudgetFit,
   checkOption,
   formatOptionCost,
+  answerState,
   isLocked,
   lockedDetails,
+  splitSummary,
   findCommonDates,
   formatMoney,
   majorToMinor,
@@ -35,7 +37,9 @@ export function createPlanTools(ctx: PlanContext) {
     description:
       "Get the plan's details and who has or hasn't answered yet. Call this before summarising the plan.",
     inputSchema: z.object({}),
-    execute: async () => ({
+    execute: async () => {
+      const split = splitSummary(ctx.shares, ctx.plan.splitCollectorId, ctx.viewer.participantId);
+      return {
       title: ctx.plan.title,
       type: ctx.plan.type,
       status: ctx.plan.status,
@@ -43,9 +47,16 @@ export function createPlanTools(ctx: PlanContext) {
       currency,
       dateWindow: { start: ctx.plan.dateWindowStart, end: ctx.plan.dateWindowEnd },
       locked: lockedDetails(ctx.plan, ctx.options.map((t) => t.option)),
+      answersCloseOn: ctx.plan.answersCloseOn,
+      costSplit: split && {
+        collector: split.collectorId ? (nameOf.get(split.collectorId) ?? null) : null,
+        paid: names(split.paidIds),
+        notPaidYet: names(split.unpaidIds),
+      },
       answered: ctx.participants.filter((p) => p.responded).map((p) => p.displayName),
       waiting,
-    }),
+      };
+    },
   });
 
   const find_common_dates = tool({
@@ -183,8 +194,9 @@ export type PlanToolName = keyof PlanTools;
 
 export function activePlanTools(ctx: PlanContext): PlanToolName[] {
   const open = !isLocked(ctx.plan);
+  const answering = answerState(ctx.plan, ctx.today).kind === "open";
   const tools: PlanToolName[] = ["get_plan_status", "find_common_dates", "get_options"];
-  if (open) tools.push("propose_my_answers");
+  if (answering) tools.push("propose_my_answers");
   if (ctx.viewer.isOrganiser) tools.push("check_budget_fit");
   if (ctx.viewer.isOrganiser && open) tools.push("propose_option");
   return tools;

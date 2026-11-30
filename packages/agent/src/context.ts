@@ -10,6 +10,7 @@ import {
   type PlanOption,
   type PlanStatus,
   type PlanType,
+  type ShareRow,
   type Vote,
 } from "@countmein/core";
 
@@ -27,10 +28,13 @@ export interface PlanContext {
     lockedDate: IsoDate | null;
     lockedTime: string | null;
     lockedOptionId: string | null;
+    answersCloseOn: IsoDate | null;
+    splitCollectorId: string | null;
   };
   participants: { id: string; displayName: string; isOrganiser: boolean; responded: boolean }[];
   answers: ParticipantConstraints[];
   options: OptionTally[];
+  shares: ShareRow[];
   viewer: { participantId: string; displayName: string; isOrganiser: boolean; answers: ConstraintsInput | null };
   today: IsoDate;
 }
@@ -41,6 +45,7 @@ export interface PlanView {
   answers: (ParticipantConstraints & { notes: string })[];
   options: PlanOption[];
   votes: Vote[];
+  shares: ShareRow[];
 }
 
 export function buildPlanContext(view: PlanView, viewerId: string, now: Date = new Date()): PlanContext | null {
@@ -60,6 +65,7 @@ export function buildPlanContext(view: PlanView, viewerId: string, now: Date = n
     participants: view.participants,
     answers: visibleAnswers(view.answers, viewer),
     options: tallyVotes(view.options, view.votes),
+    shares: view.shares,
     viewer,
     today: todayIn(view.plan.timeZone, now),
   };
